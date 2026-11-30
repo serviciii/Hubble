@@ -50,22 +50,10 @@ $email    = $googleUser['email'];
 $nama     = $googleUser['name'] ?? explode('@', $email)[0];
 $googleId = $googleUser['id'];
 
-// 4 Cek berdasarkan google_id dulu, atau email jika baru pertama kali menautkan Google
+// 4. Cek berdasarkan google_id dulu, atau email jika baru pertama kali menautkan Google
 $stmt = $pdo->prepare('SELECT * FROM users WHERE google_id = ? OR email = ? LIMIT 1');
 $stmt->execute([$googleId, $email]);
 $user = $stmt->fetch();
-
-if ($user) {
-    if (empty($user['google_id'])) {
-        $upd = $pdo->prepare('UPDATE users SET google_id = ? WHERE id_user = ?');
-        $upd->execute([$googleId, $user['id_user']]);
-    }
-    $userId = $user['id_user'];
-} else {
-    $ins = $pdo->prepare('INSERT INTO users (nama, email, google_id) VALUES (?, ?, ?)');
-    $ins->execute([$nama, $email, $googleId]);
-    $userId = $pdo->lastInsertId();
-}
 
 if ($user) {
     // Jika akun sudah ada tapi belum tertaut google_id, tautkan sekarang

@@ -48,7 +48,6 @@ include __DIR__ . '/../includes/header.php';
 
         <button type="submit" class="btn-primary">Buat Akun</button>
 
-        <a href="<?= base_url('dashboard.php') ?>" class="btn-google">
         <a href="<?= base_url('proses/google-login.php') ?>" class="btn-outline-gray">Masuk dengan google</a>
       </form>
 
