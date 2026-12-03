@@ -69,6 +69,7 @@ include __DIR__ . '/../includes/header.php';
     <div class="alert-success alert-full"><?= e($suksesMsg) ?></div>
   <?php endif; ?>
 
+  <div class="tab-card">
   <div class="detail-body">
     <section>
       <h2 class="detail-section-title">Agenda</h2>
@@ -122,5 +123,6 @@ include __DIR__ . '/../includes/header.php';
       Peserta: <?= count($pesertaList) ?>
     </aside>
   </div>
+</div>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>

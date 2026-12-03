@@ -30,6 +30,7 @@ if ($aksi === 'buat') {
         'waktu_mulai'   => $waktuMulai,
         'waktu_selesai' => $waktuSelesai,
         'link_meeting'  => $linkMeeting,
+        'passcode'      => $passcode,
         'agenda'        => $agenda,
         'berulang'      => (string) $berulang,
         'pola_berulang' => (string) $polaBerulang,
@@ -37,6 +38,21 @@ if ($aksi === 'buat') {
 
     if ($judul === '' || $tanggal === '' || $waktuMulai === '' || $waktuSelesai === '') {
         setFlash('error', 'Judul, tanggal, waktu mulai, dan waktu selesai wajib diisi.');
+        setOld($oldInput);
+        redirect('moderator/buat-rapat.php');
+    }
+
+    $hariIni     = date('Y-m-d');
+    $jamSekarang = date('H:i');
+
+    if ($tanggal < $hariIni) {
+        setFlash('error', 'Tanggal rapat tidak boleh di masa lalu.');
+        setOld($oldInput);
+        redirect('moderator/buat-rapat.php');
+    }
+
+    if ($tanggal === $hariIni && $waktuMulai < $jamSekarang) {
+        setFlash('error', 'Waktu mulai rapat sudah terlewat untuk hari ini.');
         setOld($oldInput);
         redirect('moderator/buat-rapat.php');
     }
@@ -90,7 +106,11 @@ if ($aksi === 'buat') {
 
         $idRapatBaru = (int) $pdo->lastInsertId();
 
-        // Masukkan pembuat rapat sebagai Moderator di tabel peserta_rapat
+        $pdo->commit();
+        setFlash('sukses', 'Jadwal rapat berhasil dibuat.');
+        redirect('moderator/detail-rapat.php?id=' . $idRapatBaru);
+
+       // Masukkan pembuat rapat sebagai Moderator di tabel peserta_rapat
         $stmtPeserta = $pdo->prepare("INSERT INTO peserta_rapat (id_rapat, id_user, role) VALUES (?, ?, 'Moderator')");
         $stmtPeserta->execute([$idRapatBaru, $userLogin['id_user']]);
 
@@ -130,6 +150,19 @@ if ($aksi === 'edit') {
 
     if ($judul === '' || $tanggal === '' || $waktuMulai === '' || $waktuSelesai === '') {
         setFlash('error', 'Judul, tanggal, waktu mulai, dan waktu selesai wajib diisi.');
+        redirect('moderator/edit-rapat.php?id=' . $idRapat);
+    }
+
+    $hariIni     = date('Y-m-d');
+    $jamSekarang = date('H:i');
+
+    if ($tanggal < $hariIni) {
+        setFlash('error', 'Tanggal rapat tidak boleh di masa lalu.');
+        redirect('moderator/edit-rapat.php?id=' . $idRapat);
+    }
+
+    if ($tanggal === $hariIni && $waktuMulai < $jamSekarang) {
+        setFlash('error', 'Waktu mulai rapat sudah terlewat untuk hari ini.');
         redirect('moderator/edit-rapat.php?id=' . $idRapat);
     }
 

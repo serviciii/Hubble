@@ -50,35 +50,36 @@ $activeMenu = 'rapat';
 include __DIR__ . '/../includes/header.php';
 ?>
 
-  <div class="detail-header">
+<div class="detail-header">
     <div>
-      <h1><?= e($rapat['judul']) ?></h1>
-      <p>
-        <?= formatTanggalIndo($rapat['tanggal']) ?>&nbsp;
-        <?= substr($rapat['waktu_mulai'], 0, 5) ?> - <?= substr($rapat['waktu_selesai'], 0, 5) ?>
-      </p>
+        <h1><?= e($rapat['judul']) ?></h1>
+        <p>
+            <?= formatTanggalIndo($rapat['tanggal']) ?>&nbsp;
+            <?= substr($rapat['waktu_mulai'], 0, 5) ?> - <?= substr($rapat['waktu_selesai'], 0, 5) ?>
+        </p>
     </div>
     <div class="detail-buttons">
-      <a href="<?= e($rapat['link_meeting'] ?: 'https://meet.google.com/') ?>" target="_blank" rel="noopener" class="btn-detail">Buka link meeting</a>
+        <a href="<?= e($rapat['link_meeting'] ?: 'https://meet.google.com/') ?>" target="_blank" rel="noopener"
+            class="btn-detail">Buka link meeting</a>
     </div>
-  </div>
+</div>
 
-  <!-- Bar tab anggota (3 tab) -->
-  <nav class="tabs">
+<!-- Bar tab anggota (3 tab) -->
+<nav class="tabs">
     <a href="<?= base_url('peserta/detail-rapat.php?id=' . $rapat['id_rapat']) ?>" class="tab">Jadwal &amp; agenda</a>
     <a href="<?= base_url('peserta/presensi.php?id=' . $rapat['id_rapat']) ?>" class="tab">Presensi</a>
     <a href="<?= base_url('peserta/notulensi.php?id=' . $rapat['id_rapat']) ?>" class="tab active">Notulensi</a>
-  </nav>
+</nav>
 
-  <section class="nt-member-card">
-    <h2>Notulen</h2>
-    <?php if ($notulen && in_array($notulen['status'], ['finalized', 'published'], true)): ?>
-      <textarea class="nt-member-text" readonly aria-label="Notulen"><?= e($notulen['isi_notulen']) ?></textarea>
-    <?php else: ?>
-      <p style="font-size: 14px; color: #666; margin-top: 8px;">
-        Notulensi rapat belum dipublikasikan oleh moderator.
-      </p>
-    <?php endif; ?>
-  </section>
+<div class="tab-card">
+    <section class="nt-published">
+        <h2>Notulen</h2>
+        <?php if ($notulen && in_array($notulen['status'], ['finalized', 'published'], true)): ?>
+        <div class="nt-published-text"><?= nl2br(e($notulen['isi_notulen'] ?: 'Tidak ada catatan notulensi.')) ?></div>
+        <?php else: ?>
+        <p class="nt-empty-note">Notulensi rapat belum dipublikasikan oleh moderator.</p>
+        <?php endif; ?>
+    </section>
+</div>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>

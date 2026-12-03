@@ -31,20 +31,23 @@ if (!$rapat) {
     redirect('dashboard.php');
 }
 
-// Ambil info moderator, notulis, dan total peserta
+// Ambil nama moderator dari pembuat rapat (dibuat_oleh)
+$stmtMod = $pdo->prepare("SELECT nama FROM users WHERE id_user = ? LIMIT 1");
+$stmtMod->execute([$rapat['dibuat_oleh']]);
+$moderatorNama = $stmtMod->fetchColumn() ?: '-';
+
+// Ambil daftar peserta (Anggota & Notulis)
 $stmtPeserta = $pdo->prepare("
     SELECT pr.role, u.nama
     FROM peserta_rapat pr
     JOIN users u ON u.id_user = pr.id_user
-    WHERE pr.id_rapat = ?
+    WHERE pr.id_rapat = ? AND pr.role != 'Moderator'
 ");
 $stmtPeserta->execute([$rapat['id_rapat']]);
 $pesertaList = $stmtPeserta->fetchAll();
 
-$moderatorNama = '-';
-$notulisNama   = 'Belum ditunjuk';
+$notulisNama = 'Belum ditunjuk';
 foreach ($pesertaList as $p) {
-    if ($p['role'] === 'Moderator') $moderatorNama = $p['nama'];
     if ($p['role'] === 'Notulis') $notulisNama = $p['nama'];
 }
 
@@ -59,46 +62,50 @@ $activeMenu = 'rapat';
 include __DIR__ . '/../includes/header.php';
 ?>
 
-  <div class="detail-header">
+<div class="detail-header">
     <div>
-      <h1><?= e($rapat['judul']) ?></h1>
-      <p>
-        <?= formatTanggalIndo($rapat['tanggal']) ?>&nbsp;
-        <?= substr($rapat['waktu_mulai'], 0, 5) ?> - <?= substr($rapat['waktu_selesai'], 0, 5) ?>
-      </p>
+        <h1><?= e($rapat['judul']) ?></h1>
+        <p>
+            <?= formatTanggalIndo($rapat['tanggal']) ?>&nbsp;
+            <?= substr($rapat['waktu_mulai'], 0, 5) ?> - <?= substr($rapat['waktu_selesai'], 0, 5) ?>
+        </p>
     </div>
     <div class="detail-buttons">
-      <a href="<?= e($rapat['link_meeting'] ?: 'https://meet.google.com/') ?>" target="_blank" rel="noopener" class="btn-detail">Buka link meeting</a>
+        <a href="<?= e($rapat['link_meeting'] ?: 'https://meet.google.com/') ?>" target="_blank" rel="noopener"
+            class="btn-detail">Buka link meeting</a>
     </div>
-  </div>
+</div>
 
-  <!-- Bar tab anggota (3 tab) -->
-  <nav class="tabs">
-    <a href="<?= base_url('peserta/detail-rapat.php?id=' . $rapat['id_rapat']) ?>" class="tab active">Jadwal &amp; Agenda</a>
+<!-- Bar tab anggota (3 tab) -->
+<nav class="tabs">
+    <a href="<?= base_url('peserta/detail-rapat.php?id=' . $rapat['id_rapat']) ?>" class="tab active">Jadwal &amp;
+        Agenda</a>
     <a href="<?= base_url('peserta/presensi.php?id=' . $rapat['id_rapat']) ?>" class="tab">Presensi</a>
     <a href="<?= $linkNotulensi ?>" class="tab">Notulensi</a>
-  </nav>
+</nav>
 
-  <div class="detail-body">
-    <section>
-      <h2 class="detail-section-title">Agenda</h2>
-      <div class="agenda-list">
-        <?php if (!empty($rapat['agenda'])): ?>
-          <?= nl2br(e($rapat['agenda'])) ?>
-        <?php else: ?>
-          Belum ada catatan agenda untuk rapat ini.
-        <?php endif; ?>
-      </div>
-    </section>
+<div class="tab-card">
+    <div class="detail-body">
+        <section>
+            <h2 class="detail-section-title">Agenda</h2>
+            <div class="agenda-list">
+                <?php if (!empty($rapat['agenda'])): ?>
+                <?= nl2br(e($rapat['agenda'])) ?>
+                <?php else: ?>
+                Belum ada catatan agenda untuk rapat ini.
+                <?php endif; ?>
+            </div>
+        </section>
 
-    <aside class="detail-card">
-      <h2 class="detail-section-title">Detail</h2>
-      Kode Rapat: <strong><?= e($rapat['kode_rapat']) ?></strong><br>
-      Lokasi: <?= e($rapat['lokasi'] ?: '-') ?><br>
-      Moderator: <?= e($moderatorNama) ?><br>
-      Notulis: <?= e($notulisNama) ?><br>
-      Peserta: <?= count($pesertaList) ?>
-    </aside>
-  </div>
+        <aside class="detail-card">
+            <h2 class="detail-section-title">Detail</h2>
+            Kode Rapat: <strong><?= e($rapat['kode_rapat']) ?></strong><br>
+            Lokasi: <?= e($rapat['lokasi'] ?: '-') ?><br>
+            Moderator: <?= e($moderatorNama) ?><br>
+            Notulis: <?= e($notulisNama) ?><br>
+            Peserta: <?= count($pesertaList) ?>
+        </aside>
+    </div>
+</div>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>

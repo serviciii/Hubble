@@ -266,15 +266,12 @@ img, svg {
   background-color: #f0f0f0;
 }
 
-/* Ikon kotak di menu */
+/* Ikon di menu */
 .menu-icon {
   width: 20px;
   height: 20px;
-  border-radius: 4px;
-  background-color: #ccc;
   flex-shrink: 0;
 }
-
 /* Menu aktif */
 .sidebar-menu li.active a {
   background-color: var(--sidebar-active-bg);
@@ -382,6 +379,25 @@ img, svg {
   border-color: var(--primary);
 }
 
+.btn-join-rapat {
+  padding: 10px 22px;
+  background-color: var(--card-bg);
+  color: var(--text-dark);
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 600;
+  border: 1.5px solid var(--border-gray);
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-join-rapat:hover {
+  background-color: #f5f5f5;
+  border-color: #999999;
+}
+
 .btn-buat-rapat {
   padding: 10px 22px;
   background-color: var(--primary);
@@ -394,11 +410,6 @@ img, svg {
   cursor: pointer;
   white-space: nowrap;
 }
-
-.btn-buat-rapat:hover {
-  background-color: var(--primary-hover);
-}
-
 /* Kartu statistik */
 .stats-row {
   display: flex;
@@ -1768,8 +1779,11 @@ img, svg {
 
 /* ---- Alur join (dashboard) ---- */
 .modal-overlay.join-overlay {
+  inset: 0;
   left: 0;
-  padding-left: 240px;
+  padding-left: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 60;
 }
 
 @media (max-width: 768px) {
@@ -1949,13 +1963,106 @@ img, svg {
   }
 }
 
-/* Kartu rekap kehadiran */
-.recap-card {
+/* Kartu pembungkus konten tiap tab (fleksibel mengikuti isi) */
+.tab-card {
   min-height: 440px;
+  height: auto;
   margin-top: 26px;
-  padding: 20px 18px 20px;
+  padding: 24px 28px;
   border: 1px solid #000;
   border-radius: 25px;
+  background: #fff;
+}
+
+.tab-card .detail-body {
+  margin-top: 0;
+}
+
+.tab-card .detail-body > section {
+  flex: 1;
+  min-width: 0;
+}
+
+.tab-card .agenda-list {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.tab-card .stats-row.stats-big {
+  margin-top: 0;
+}
+
+.tab-card .lock-card {
+  margin: 36px auto;
+}
+
+.tab-card .nt-empty,
+.tab-card .nt-published {
+  border: none;
+  padding: 0;
+}
+
+.tab-card .nt-empty {
+  min-height: 390px;
+}
+
+.tab-card .nt-empty-note {
+  font-size: 14px;
+  color: #666;
+  margin-top: 8px;
+}
+
+/* Penyesuaian tab presensi peserta di dalam .tab-card */
+.tab-card .pa-lock,
+.tab-card .pa-open,
+.tab-card .pa-izin,
+.tab-card .pa-closed {
+  margin-top: 12px;
+}
+
+.tab-card .pa-success {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  min-height: 0;
+  margin: 24px auto;
+  padding: 28px 24px;
+  border-radius: 18px;
+}
+
+.tab-card .pa-success-icon {
+  width: 84px;
+  height: 84px;
+  margin-bottom: 14px;
+}
+
+.tab-card .pa-success h2 {
+  margin-top: 0;
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
+.tab-card .pa-status-pill {
+  height: 30px;
+  font-size: 14px;
+  padding: 0 20px 0 10px;
+  gap: 8px;
+}
+
+.tab-card .pa-status-dot {
+  width: 14px;
+  height: 14px;
+}
+
+/* Penyesuaian tab notulensi notulis di dalam .tab-card */
+.tab-card .nt-view {
+  margin-top: 0;
+}
+
+.tab-card .nt-notulis-card {
+  border: none;
+  padding: 0;
+  min-height: 400px;
 }
 
 .recap-title {
@@ -2966,4 +3073,15 @@ button.btn-detail {
 .alert-full {
   max-width: 100%;
   margin-top: 16px;
+}
+
+/* === Flatpickr Time Picker 24 Jam === */
+.flatpickr-calendar {
+  border: 1.5px solid #999 !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14) !important;
+  border-radius: 10px !important;
+}
+
+.flatpickr-time input:focus {
+  background: #eef2ff !important;
 }
