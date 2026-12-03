@@ -18,9 +18,10 @@ if ($aksi === 'buka') {
     $rapat = $stmt->fetch();
 
     if ($rapat) {
-        $statusBaru = $rapat['status'] === 'terjadwal' ? 'berlangsung' : $rapat['status'];
-        $stmtUpd = $pdo->prepare('UPDATE rapat SET presensi_dibuka = 1, status = ? WHERE id_rapat = ?');
-        $stmtUpd->execute([$statusBaru, $idRapat]);
+        $statusBaru   = $rapat['status'] === 'terjadwal' ? 'berlangsung' : $rapat['status'];
+        $kodePresensi = (string) random_int(1000, 9999);
+        $stmtUpd      = $pdo->prepare('UPDATE rapat SET presensi_dibuka = 1, kode_presensi = ?, status = ? WHERE id_rapat = ?');
+        $stmtUpd->execute([$kodePresensi, $statusBaru, $idRapat]);
     }
 
     redirect('moderator/presensi.php?id=' . $idRapat);
@@ -127,6 +128,21 @@ if ($aksi === 'simpan_peserta') {
     if ($status === 'izin' && $alasanIzin === '') {
         setFlash('error', 'Alasan izin wajib diisi jika memilih Izin.');
         redirect('peserta/presensi.php?id=' . $idRapat);
+    }
+
+    if ($status === 'izin' && $alasanIzin === '') {
+        setFlash('error', 'Alasan izin wajib diisi jika memilih Izin.');
+        redirect('peserta/presensi.php?id=' . $idRapat);
+    }
+
+    if ($status === 'hadir') {
+        $kodeInput = trim($_POST['kode_presensi'] ?? '');
+        $kodeAsli  = trim((string) ($rapat['kode_presensi'] ?? ''));
+
+        if ($kodeAsli !== '' && $kodeInput !== $kodeAsli) {
+            setFlash('error', 'Kode verifikasi presensi salah. Minta kode 4 digit kepada moderator.');
+            redirect('peserta/presensi.php?id=' . $idRapat);
+        }
     }
 
     $stmtCek = $pdo->prepare('SELECT id_presensi FROM presensi WHERE id_peserta = ? LIMIT 1');

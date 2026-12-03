@@ -126,20 +126,15 @@ include __DIR__ . '/../includes/header.php';
         <p class="pa-subheading">Pilih salah satu untuk mengonfirmasi</p>
 
         <div class="pa-choices">
-            <form method="POST" action="<?= base_url('proses/presensi.php') ?>" style="display: contents;">
-                <input type="hidden" name="aksi" value="simpan_peserta">
-                <input type="hidden" name="id_rapat" value="<?= $rapat['id_rapat'] ?>">
-                <input type="hidden" name="status" value="hadir">
-                <button type="submit" class="pa-choice pa-choice-hadir" id="btn-hadir">
-                    <span class="pa-choice-row">
-                        <svg viewBox="0 0 34 34" aria-hidden="true">
-                            <path d="M3 17.5 L12.5 27 L31 7" fill="none" stroke="#1F8A34" stroke-width="1.6" />
-                        </svg>
-                        Hadir
-                    </span>
-                    <span class="pa-choice-sub">Saya mengikuti rapat ini</span>
-                </button>
-            </form>
+            <button type="button" class="pa-choice pa-choice-hadir" id="btn-hadir">
+                <span class="pa-choice-row">
+                    <svg viewBox="0 0 34 34" aria-hidden="true">
+                        <path d="M3 17.5 L12.5 27 L31 7" fill="none" stroke="#1F8A34" stroke-width="1.6" />
+                    </svg>
+                    Hadir
+                </span>
+                <span class="pa-choice-sub">Saya mengikuti rapat ini</span>
+            </button>
 
             <button type="button" class="pa-choice pa-choice-izin" id="btn-izin">
                 <span class="pa-choice-row">
@@ -155,7 +150,29 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </section>
 
-    <!-- Tampilan D: form izin -->
+    <!-- Tampilan D1: verifikasi kode hadir -->
+    <section class="pa-izin" data-view="verif-hadir" hidden>
+        <button type="button" class="pa-back" id="btn-kembali-hadir">&larr; Kembali</button>
+
+        <div class="pa-picked">
+            <p>Kamu memilih:</p>
+            <span class="pa-badge pa-badge-hadir">Hadir</span>
+        </div>
+
+        <form method="POST" action="<?= base_url('proses/presensi.php') ?>">
+            <input type="hidden" name="aksi" value="simpan_peserta">
+            <input type="hidden" name="id_rapat" value="<?= $rapat['id_rapat'] ?>">
+            <input type="hidden" name="status" value="hadir">
+
+            <label class="pa-label" for="kode-presensi-input">Masukkan Kode Verifikasi (4 Digit)</label>
+            <input type="text" class="pa-code-input" id="kode-presensi-input" name="kode_presensi"
+                inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="0000" autocomplete="off" required>
+
+            <button type="submit" class="pa-submit" id="btn-kirim-hadir" disabled>Konfirmasi Hadir</button>
+        </form>
+    </section>
+
+    <!-- Tampilan D2: form izin -->
     <section class="pa-izin" data-view="izin" hidden>
         <button type="button" class="pa-back" id="btn-kembali">&larr; Kembali</button>
 

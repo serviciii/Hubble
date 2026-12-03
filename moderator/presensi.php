@@ -108,7 +108,13 @@ include __DIR__ . '/../includes/header.php';
                     <circle cx="15" cy="15" r="13" fill="none" stroke="#2FB162" stroke-width="2" />
                     <path d="M8.5 15.5 L13 20 L21.5 10.5" fill="none" stroke="#2FB162" stroke-width="2" />
                 </svg>
-                Presensi sedang dibuka
+                <span>Presensi sedang dibuka</span>
+                <?php if (!empty($rapat['kode_presensi'])): ?>
+                <span class="presence-code-box">
+                    Kode: <strong id="teks-kode-presensi"><?= e($rapat['kode_presensi']) ?></strong>
+                    <button type="button" class="btn-copy-code" id="btn-salin-kode-presensi">Salin</button>
+                </span>
+                <?php endif; ?>
             </div>
             <button type="button" class="btn-banner" id="btn-tutup-presensi">Tutup Presensi</button>
         </div>
@@ -227,9 +233,24 @@ include __DIR__ . '/../includes/header.php';
             </form>
         </div>
     </div>
-  </div>  
+</div>
 
-    <?php
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var btnSalin = document.getElementById('btn-salin-kode-presensi');
+    var teksKode = document.getElementById('teks-kode-presensi');
+    if (btnSalin && teksKode) {
+      btnSalin.addEventListener('click', function () {
+        navigator.clipboard.writeText(teksKode.textContent.trim()).then(function () {
+          btnSalin.textContent = 'Tersalin!';
+          setTimeout(function () { btnSalin.textContent = 'Salin'; }, 1500);
+        });
+      });
+    }
+  });
+</script>
+
+<?php
 $extraScripts = ['assets/js/presensi.js'];
 include __DIR__ . '/../includes/footer.php';
 ?>
