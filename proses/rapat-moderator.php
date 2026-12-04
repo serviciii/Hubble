@@ -36,8 +36,12 @@ if ($aksi === 'buat') {
         'pola_berulang' => (string) $polaBerulang,
     ];
 
-    if ($judul === '' || $tanggal === '' || $waktuMulai === '' || $waktuSelesai === '') {
-        setFlash('error', 'Judul, tanggal, waktu mulai, dan waktu selesai wajib diisi.');
+    if (
+        $judul === '' || $tanggal === '' || $lokasi === '' ||
+        $waktuMulai === '' || $waktuSelesai === '' ||
+        $linkMeeting === '' || $agenda === ''
+    ) {
+        setFlash('error', 'Semua field wajib diisi kecuali Passcode.');
         setOld($oldInput);
         redirect('moderator/buat-rapat.php');
     }
@@ -94,25 +98,17 @@ if ($aksi === 'buat') {
             $tanggal,
             $waktuMulai,
             $waktuSelesai,
-            $lokasi !== '' ? $lokasi : null,
-            $linkMeeting !== '' ? $linkMeeting : null,
+            $lokasi,
+            $linkMeeting,
             $passcodeHash,
             $passcodePlain,
-            $agenda !== '' ? $agenda : null,
+            $agenda,
             $berulang,
             $polaBerulang,
             $kodeRapat,
         ]);
 
         $idRapatBaru = (int) $pdo->lastInsertId();
-
-        $pdo->commit();
-        setFlash('sukses', 'Jadwal rapat berhasil dibuat.');
-        redirect('moderator/detail-rapat.php?id=' . $idRapatBaru);
-
-       // Masukkan pembuat rapat sebagai Moderator di tabel peserta_rapat
-        $stmtPeserta = $pdo->prepare("INSERT INTO peserta_rapat (id_rapat, id_user, role) VALUES (?, ?, 'Moderator')");
-        $stmtPeserta->execute([$idRapatBaru, $userLogin['id_user']]);
 
         $pdo->commit();
         setFlash('sukses', 'Jadwal rapat berhasil dibuat.');
@@ -148,8 +144,12 @@ if ($aksi === 'edit') {
     $berulang     = ($_POST['berulang'] ?? '0') === '1' ? 1 : 0;
     $polaBerulang = $berulang === 1 ? trim($_POST['pola_berulang'] ?? '') : null;
 
-    if ($judul === '' || $tanggal === '' || $waktuMulai === '' || $waktuSelesai === '') {
-        setFlash('error', 'Judul, tanggal, waktu mulai, dan waktu selesai wajib diisi.');
+    if (
+        $judul === '' || $tanggal === '' || $lokasi === '' ||
+        $waktuMulai === '' || $waktuSelesai === '' ||
+        $linkMeeting === '' || $agenda === ''
+    ) {
+        setFlash('error', 'Semua field wajib diisi kecuali Passcode.');
         redirect('moderator/edit-rapat.php?id=' . $idRapat);
     }
 
@@ -193,11 +193,11 @@ if ($aksi === 'edit') {
         $tanggal,
         $waktuMulai,
         $waktuSelesai,
-        $lokasi !== '' ? $lokasi : null,
-        $linkMeeting !== '' ? $linkMeeting : null,
+        $lokasi,
+        $linkMeeting,
         $passcodeHash,
         $passcodePlain,
-        $agenda !== '' ? $agenda : null,
+        $agenda,
         $berulang,
         $polaBerulang,
         $idRapat,
