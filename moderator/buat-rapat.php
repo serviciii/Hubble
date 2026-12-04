@@ -62,7 +62,7 @@ include __DIR__ . '/../includes/header.php';
             <div>
                 <label class="mf-label" for="lokasi">Lokasi</label>
                 <input class="mf-input" type="text" id="lokasi" name="lokasi" value="<?= e(old('lokasi')) ?>"
-                    placeholder="Room 12">
+                    placeholder="Room 12" required>
             </div>
         </div>
 
@@ -82,11 +82,11 @@ include __DIR__ . '/../includes/header.php';
         <div class="mf-field">
             <label class="mf-label" for="link">Link video conference</label>
             <input class="mf-input" type="text" id="link" name="link_meeting" value="<?= e(old('link_meeting')) ?>"
-                placeholder="https://meet.google.com/xxx-yyyy-zzz">
+                placeholder="https://meet.google.com/xxx-yyyy-zzz" required>
         </div>
 
         <div class="mf-field">
-            <label class="mf-label" for="passcode">Passcode</label>
+            <label class="mf-label" for="passcode">Passcode (Opsional)</label>
             <input class="mf-input" type="text" id="passcode" name="passcode" value="<?= e(old('passcode')) ?>"
                 placeholder="Masukkan passcode akses">
         </div>
@@ -94,7 +94,8 @@ include __DIR__ . '/../includes/header.php';
         <div class="mf-field">
             <label class="mf-label" for="agenda">Agenda</label>
             <textarea class="mf-textarea" id="agenda" name="agenda"
-                placeholder="1. Pembukaan&#10;2. Pembahasan progres&#10;3. Penutup"><?= e(old('agenda')) ?></textarea>
+                placeholder="1. Pembukaan&#10;2. Pembahasan progres&#10;3. Penutup"
+                required><?= e(old('agenda')) ?></textarea>
         </div>
 
         <div class="mf-actions">
@@ -109,19 +110,19 @@ include __DIR__ . '/../includes/header.php';
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-  flatpickr('#waktu-mulai, #waktu-selesai', {
+flatpickr('#waktu-mulai, #waktu-selesai', {
     enableTime: true,
     noCalendar: true,
     dateFormat: 'H:i',
     time_24hr: true,
-    onReady: function (selectedDates, dateStr, instance) {
-      [instance.hourElement, instance.minuteElement].forEach(function (el) {
-        if (!el) return;
-        el.setAttribute('maxlength', '2');
-        el.addEventListener('input', function () {
-          this.value = this.value.replace(/\D/g, '').slice(0, 2);
+    onReady: function(selectedDates, dateStr, instance) {
+        [instance.hourElement, instance.minuteElement].forEach(function(el) {
+            if (!el) return;
+            el.setAttribute('maxlength', '2');
+            el.addEventListener('input', function() {
+                this.value = this.value.replace(/\D/g, '').slice(0, 2);
+            });
         });
-      });
     }
-  });
+});
 </script>
