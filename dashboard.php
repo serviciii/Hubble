@@ -133,9 +133,9 @@ include __DIR__ . '/includes/header.php';
         <h2 class="join-title">Berhasil Join</h2>
         <p class="join-sub">Kamu akan diarahkan ke rapat</p>
         <svg class="join-icon" viewBox="0 0 146 146" aria-hidden="true">
-            <circle cx="73" cy="73" r="68" fill="none" stroke="#2FB162" stroke-width="10" />
-            <path d="M40 76 L64 100 L108 52" fill="none" stroke="#2FB162" stroke-width="12" stroke-linecap="butt"
-                stroke-linejoin="miter" />
+            <circle cx="73" cy="73" r="65" fill="none" stroke="#2FB162" stroke-width="10" />
+            <path d="M45 75 L64 94 L102 54" fill="none" stroke="#2FB162" stroke-width="11" stroke-linecap="round"
+                stroke-linejoin="round" />
         </svg>
         <button type="button" class="join-btn" id="btn-masuk-rapat"
             data-href="<?= e($joinBerhasilUrl ?: base_url('dashboard.php')) ?>">
@@ -151,15 +151,13 @@ include __DIR__ . '/includes/header.php';
         <p class="join-sub">
             <?= e($joinGagalPesan ?: 'Kode atau passcode yang kamu masukkan tidak sesuai. Coba periksa kembali.') ?></p>
         <svg class="join-icon" viewBox="0 0 146 146" aria-hidden="true">
-            <circle cx="73" cy="73" r="66" fill="none" stroke="#A01C1C" stroke-width="8" />
-            <path d="M47 47 L99 99 M99 47 L47 99" fill="none" stroke="#A01C1C" stroke-width="9"
+            <circle cx="73" cy="73" r="65" fill="none" stroke="#A01C1C" stroke-width="10" />
+            <path d="M50 50 L96 96 M96 50 L50 96" fill="none" stroke="#A01C1C" stroke-width="11"
                 stroke-linecap="round" />
         </svg>
         <button type="button" class="join-btn" id="btn-coba-lagi">Coba Lagi</button>
     </div>
 </div>
 
-<?php
-$extraScripts = ['assets/js/join.js'];
-include __DIR__ . '/includes/footer.php';
-?>
+<script src="<?= base_url('assets/js/join.js') ?>"></script>
+<?php include __DIR__ . '/includes/footer.php'; ?>

@@ -84,24 +84,24 @@ include __DIR__ . '/../includes/header.php';
         <h2>Presensi belum dibuka</h2>
     </section>
 
-    <?php elseif ($presensiSaya): ?>
+   <?php elseif ($presensiSaya): ?>
     <!-- Tampilan C: presensi berhasil dicatat -->
     <section class="pa-success" data-view="berhasil">
         <svg class="pa-success-icon" viewBox="0 0 146 146" aria-hidden="true">
-            <circle cx="73" cy="73" r="68" fill="none" stroke="#2FB162" stroke-width="10" />
-            <path d="M40 76 L64 100 L108 52" fill="none" stroke="#2FB162" stroke-width="12" stroke-linecap="butt"
-                stroke-linejoin="miter" />
+            <circle cx="73" cy="73" r="65" fill="none" stroke="#2FB162" stroke-width="10" />
+            <path d="M45 75 L64 94 L102 54" fill="none" stroke="#2FB162" stroke-width="11" stroke-linecap="round"
+                stroke-linejoin="round" />
         </svg>
         <h2>Presensi berhasil dicatat</h2>
         <p>Status kamu:</p>
         <?php if ($presensiSaya['status'] === 'hadir'): ?>
         <span class="pa-status-pill">
-            <span class="pa-status-dot"></span>
+            <span class="pa-status-dot dot-hadir"></span>
             <?= $presensiSaya['status_ketepatan'] === 'terlambat' ? 'Hadir terlambat' : 'Hadir tepat waktu' ?>
         </span>
         <?php else: ?>
-        <span class="pa-status-pill" style="color: #C06A00;">
-            <span class="pa-status-dot"></span>
+        <span class="pa-status-pill pill-izin">
+            <span class="pa-status-dot dot-izin"></span>
             Izin (<?= e($presensiSaya['alasan_izin']) ?>)
         </span>
         <?php endif; ?>

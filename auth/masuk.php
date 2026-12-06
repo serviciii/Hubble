@@ -5,6 +5,7 @@ require_once __DIR__ . '/../config/helpers.php';
 wajibTamu();
 
 $errorMsg  = getFlash('error');
+$suksesMsg = getFlash('sukses');
 $pageTitle = 'Masuk - Hubble';
 $pageDesc  = 'Masuk ke akun Hubble untuk mengelola rapat Anda.';
 $isGuest   = true;
@@ -18,6 +19,10 @@ include __DIR__ . '/../includes/header.php';
         <div class="logo-circle"></div>
         <span class="logo-text">Hubble</span>
       </div>
+
+      <?php if ($suksesMsg): ?>
+        <div class="alert-success"><?= e($suksesMsg) ?></div>
+      <?php endif; ?>
 
       <?php if ($errorMsg): ?>
         <div class="alert-error"><?= e($errorMsg) ?></div>

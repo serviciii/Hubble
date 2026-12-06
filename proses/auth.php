@@ -83,10 +83,9 @@ if ($aksi === 'daftar') {
     $stmtIns = $pdo->prepare('INSERT INTO users (nama, email, password_hash) VALUES (?, ?, ?)');
     $stmtIns->execute([$nama, $email, $hash]);
 
-    session_regenerate_id(true);
-    $_SESSION['user_id'] = (int) $pdo->lastInsertId();
-
-    redirect('dashboard.php');
+    setFlash('sukses', 'Akun berhasil dibuat. Silakan masuk.');
+    setOld(['email' => $email]);
+    redirect('auth/masuk.php');
 }
 
 redirect('auth/masuk.php');

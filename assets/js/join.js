@@ -1,44 +1,53 @@
-// Alur modal join rapat di dashboard
 document.addEventListener('DOMContentLoaded', function () {
-  var mJoin = document.getElementById('modal-join');
-  var mFail = document.getElementById('modal-gagal');
+  var btnOpenJoin = document.getElementById('input-kode-rapat');
+  var modalJoin = document.getElementById('modal-join');
+  var modalBerhasil = document.getElementById('modal-berhasil');
+  var modalGagal = document.getElementById('modal-gagal');
 
-  function show(el) { if (el) el.classList.add('show'); }
-  function hide(el) { if (el) el.classList.remove('show'); }
-
-  // Klik input kode rapat membuka modal
-  var inputKode = document.getElementById('input-kode-rapat');
-  if (inputKode) {
-    inputKode.addEventListener('click', function (e) {
-      e.target.blur();
-      show(mJoin);
-    });
-  }
-
-  // Klik di luar kartu pada modal Join menutupnya
-  if (mJoin) {
-    mJoin.addEventListener('click', function (e) {
-      if (e.target === mJoin) hide(mJoin);
-    });
-  }
-
-  // Tombol Masuk ke Rapat pada modal Berhasil Join
   var btnMasukRapat = document.getElementById('btn-masuk-rapat');
+  var btnCobaLagi = document.getElementById('btn-coba-lagi');
+  var inputKode = document.getElementById('join-kode');
+  var inputPass = document.getElementById('join-pass');
+
+  // Buka modal input kode join rapat
+  if (btnOpenJoin && modalJoin) {
+    btnOpenJoin.addEventListener('click', function () {
+      modalJoin.classList.add('show');
+      if (inputKode) inputKode.focus();
+    });
+  }
+
+  // Tombol "Masuk ke Rapat" pada modal berhasil
   if (btnMasukRapat) {
     btnMasukRapat.addEventListener('click', function () {
-      var target = btnMasukRapat.getAttribute('data-href');
-      if (target) {
-        window.location.href = target;
+      var targetUrl = this.getAttribute('data-href');
+      if (targetUrl) {
+        window.location.href = targetUrl;
       }
     });
   }
 
-  // Coba lagi: kembali ke modal Join
-  var btnCobaLagi = document.getElementById('btn-coba-lagi');
-  if (btnCobaLagi) {
+  // Tombol "Coba Lagi" pada modal gagal -> tutup gagal & buka form input lagi
+  if (btnCobaLagi && modalGagal && modalJoin) {
     btnCobaLagi.addEventListener('click', function () {
-      hide(mFail);
-      show(mJoin);
+      modalGagal.classList.remove('show');
+      modalJoin.classList.add('show');
+      if (inputPass) {
+        inputPass.value = '';
+        inputPass.focus();
+      } else if (inputKode) {
+        inputKode.focus();
+      }
     });
   }
+
+  // Klik di luar kartu modal (area gelap) untuk menutup modal
+  [modalJoin, modalBerhasil, modalGagal].forEach(function (overlay) {
+    if (!overlay) return;
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay) {
+        overlay.classList.remove('show');
+      }
+    });
+  });
 });
