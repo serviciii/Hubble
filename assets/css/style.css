@@ -981,6 +981,7 @@ img, svg {
 .detail-body {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 30px;
   margin-top: 26px;
 }
@@ -1002,9 +1003,10 @@ img, svg {
 .detail-card {
   width: 300px;
   flex-shrink: 0;
-  padding: 14px 20px 16px;
+  height: fit-content;
+  padding: 14px 20px 18px;
   border: 1.5px solid #000;
-  border-radius: 6px;
+  border-radius: 12px;
   font-size: 14px;
   line-height: 1.55;
   color: #000;
