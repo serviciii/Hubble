@@ -55,9 +55,10 @@ $linkNotulensi = $rapat['role'] === 'Notulis'
     ? base_url('notulis/notulensi.php?id=' . $rapat['id_rapat'])
     : base_url('peserta/notulensi.php?id=' . $rapat['id_rapat']);
 
-$pageTitle  = $rapat['judul'] . ' - Hubble';
-$pageDesc   = 'Detail rapat untuk anggota di Hubble: jadwal dan agenda.';
-$activeMenu = 'rapat';
+$popupJoinBerhasil = getFlash('popup_join_berhasil');
+$pageTitle         = $rapat['judul'] . ' - Hubble';
+$pageDesc          = 'Detail rapat untuk anggota di Hubble: jadwal dan agenda.';
+$activeMenu        = 'rapat';
 
 include __DIR__ . '/../includes/header.php';
 ?>
@@ -107,5 +108,34 @@ include __DIR__ . '/../includes/header.php';
         </aside>
     </div>
 </div>
+
+<?php if ($popupJoinBerhasil): ?>
+<div class="modal-overlay join-overlay show" id="modal-berhasil-link">
+    <div class="join-card join-result" role="dialog" aria-modal="true">
+        <h2 class="join-title">Berhasil Join</h2>
+        <p class="join-sub">Kamu telah bergabung ke dalam rapat ini</p>
+        <svg class="join-icon" viewBox="0 0 146 146" aria-hidden="true">
+            <circle cx="73" cy="73" r="65" fill="none" stroke="#2FB162" stroke-width="10" />
+            <path d="M45 75 L64 94 L102 54" fill="none" stroke="#2FB162" stroke-width="11" stroke-linecap="round"
+                stroke-linejoin="round" />
+        </svg>
+        <button type="button" class="join-btn" id="btn-tutup-berhasil-link">Mengerti</button>
+    </div>
+</div>
+<script>
+(function () {
+    var overlay = document.getElementById('modal-berhasil-link');
+    var btnTutup = document.getElementById('btn-tutup-berhasil-link');
+    if (btnTutup && overlay) {
+        btnTutup.addEventListener('click', function () {
+            overlay.classList.remove('show');
+        });
+        overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) overlay.classList.remove('show');
+        });
+    }
+})();
+</script>
+<?php endif; ?>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>

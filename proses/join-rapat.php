@@ -54,10 +54,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['kode'])) {
         redirect('dashboard.php');
     }
 
-    // Tanpa passcode: otomatis daftarkan sebagai Anggota
+    // Tanpa passcode: otomatis daftarkan sebagai Anggota & tampilkan pop-up berhasil
     $stmtIns = $pdo->prepare("INSERT INTO peserta_rapat (id_rapat, id_user, role) VALUES (?, ?, 'Anggota')");
     $stmtIns->execute([$rapat['id_rapat'], $userLogin['id_user']]);
 
+    setFlash('popup_join_berhasil', '1');
     redirect('peserta/detail-rapat.php?id=' . $rapat['id_rapat']);
 }
 
