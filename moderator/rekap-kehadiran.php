@@ -24,7 +24,7 @@ $stmtPeserta = $pdo->prepare("
     FROM peserta_rapat pr
     JOIN users u ON u.id_user = pr.id_user
     LEFT JOIN presensi p ON p.id_peserta = pr.id_peserta
-    WHERE pr.id_rapat = ?
+    WHERE pr.id_rapat = ? AND pr.role != 'Moderator'
     ORDER BY pr.id_peserta ASC
 ");
 $stmtPeserta->execute([$rapat['id_rapat']]);
@@ -98,6 +98,8 @@ include __DIR__ . '/../includes/header.php';
                     <span class="st-hadir">Hadir</span>
                   <?php elseif ($peserta['status_presensi'] === 'izin'): ?>
                     <span class="st-izin">Izin</span>
+                  <?php elseif ($peserta['status_presensi'] === 'sakit'): ?>
+                    <span class="st-izin" style="background: #fef3c7; color: #92400e;">Sakit</span>
                   <?php else: ?>
                     <span style="color: #888; font-size: 11px;">Belum diisi</span>
                   <?php endif; ?>
@@ -108,7 +110,7 @@ include __DIR__ . '/../includes/header.php';
                       : '–' ?>
                 </td>
                 <td class="col-center col-note">
-                  <?php if ($peserta['status_presensi'] === 'izin'): ?>
+                  <?php if (in_array($peserta['status_presensi'], ['izin', 'sakit'], true)): ?>
                     <?= e($peserta['alasan_izin'] ?: '-') ?>
                   <?php elseif ($peserta['status_presensi'] === 'hadir'): ?>
                     <?= $peserta['status_ketepatan'] === 'terlambat' ? 'Terlambat' : 'Tepat waktu' ?>

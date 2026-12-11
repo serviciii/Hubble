@@ -56,6 +56,7 @@ $linkNotulensi = $rapat['role'] === 'Notulis'
     : base_url('peserta/notulensi.php?id=' . $rapat['id_rapat']);
 
 $popupJoinBerhasil = getFlash('popup_join_berhasil');
+$errorMsg          = getFlash('error');
 $pageTitle         = $rapat['judul'] . ' - Hubble';
 $pageDesc          = 'Detail rapat untuk anggota di Hubble: jadwal dan agenda.';
 $activeMenu        = 'rapat';
@@ -74,6 +75,12 @@ include __DIR__ . '/../includes/header.php';
     <div class="detail-buttons">
         <a href="<?= e($rapat['link_meeting'] ?: 'https://meet.google.com/') ?>" target="_blank" rel="noopener"
             class="btn-detail">Buka link meeting</a>
+
+        <?php if ($rapat['role'] !== 'Moderator'): ?>
+        <button type="button" class="btn-detail btn-detail-danger" id="btn-buka-keluar-rapat">
+            Keluar Rapat
+        </button>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -84,6 +91,10 @@ include __DIR__ . '/../includes/header.php';
     <a href="<?= base_url('peserta/presensi.php?id=' . $rapat['id_rapat']) ?>" class="tab">Presensi</a>
     <a href="<?= $linkNotulensi ?>" class="tab">Notulensi</a>
 </nav>
+
+<?php if ($errorMsg): ?>
+<div class="alert-error alert-full"><?= e($errorMsg) ?></div>
+<?php endif; ?>
 
 <div class="tab-card">
     <div class="detail-body">
@@ -109,6 +120,59 @@ include __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
+<?php if ($rapat['role'] !== 'Moderator'): ?>
+<!-- Modal konfirmasi keluar rapat -->
+<div class="modal-overlay" id="modal-keluar-rapat">
+    <div class="pm-card" role="dialog" aria-modal="true" aria-labelledby="keluar-rapat-title">
+        <button type="button" class="pm-close" id="btn-close-keluar-rapat" aria-label="Tutup">
+            <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M3 3 L25 25 M25 3 L3 25" stroke="#000" stroke-width="1.5" fill="none" />
+            </svg>
+        </button>
+        <h2 class="pm-title" id="keluar-rapat-title">Keluar dari Rapat?</h2>
+        <p class="pm-text">
+            Kamu akan dihapus dari daftar peserta rapat <strong><?= e($rapat['judul']) ?></strong> beserta catatan
+            presensimu di rapat ini.
+        </p>
+        <form method="POST" action="<?= base_url('proses/keluar-rapat.php') ?>" class="pm-actions">
+            <input type="hidden" name="id_rapat" value="<?= $rapat['id_rapat'] ?>">
+            <button type="submit" class="pm-btn pm-btn-primary" style="background: #dc2626; border-color: #dc2626;">Ya,
+                Keluar</button>
+            <button type="button" class="pm-btn pm-btn-outline" id="btn-batal-keluar-rapat">Batal</button>
+        </form>
+    </div>
+</div>
+<script>
+(function() {
+    var modalKeluar = document.getElementById('modal-keluar-rapat');
+    var btnBuka = document.getElementById('btn-buka-keluar-rapat');
+    var btnClose = document.getElementById('btn-close-keluar-rapat');
+    var btnBatal = document.getElementById('btn-batal-keluar-rapat');
+
+    if (btnBuka && modalKeluar) {
+        btnBuka.addEventListener('click', function() {
+            modalKeluar.classList.add('show');
+        });
+    }
+    if (btnClose && modalKeluar) {
+        btnClose.addEventListener('click', function() {
+            modalKeluar.classList.remove('show');
+        });
+    }
+    if (btnBatal && modalKeluar) {
+        btnBatal.addEventListener('click', function() {
+            modalKeluar.classList.remove('show');
+        });
+    }
+    if (modalKeluar) {
+        modalKeluar.addEventListener('click', function(e) {
+            if (e.target === modalKeluar) modalKeluar.classList.remove('show');
+        });
+    }
+})();
+</script>
+<?php endif; ?>
+
 <?php if ($popupJoinBerhasil): ?>
 <div class="modal-overlay join-overlay show" id="modal-berhasil-link">
     <div class="join-card join-result" role="dialog" aria-modal="true">
@@ -123,14 +187,14 @@ include __DIR__ . '/../includes/header.php';
     </div>
 </div>
 <script>
-(function () {
+(function() {
     var overlay = document.getElementById('modal-berhasil-link');
     var btnTutup = document.getElementById('btn-tutup-berhasil-link');
     if (btnTutup && overlay) {
-        btnTutup.addEventListener('click', function () {
+        btnTutup.addEventListener('click', function() {
             overlay.classList.remove('show');
         });
-        overlay.addEventListener('click', function (e) {
+        overlay.addEventListener('click', function(e) {
             if (e.target === overlay) overlay.classList.remove('show');
         });
     }

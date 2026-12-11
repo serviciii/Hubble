@@ -5,6 +5,7 @@ require_once __DIR__ . '/config/helpers.php';
 $userLogin = wajibLogin($pdo);
 
 // Ambil semua rapat aktif yang dibuat (Moderator) maupun diikuti (Notulis/Anggota)
+// Diurutkan dari rapat yang paling baru dibuat atau baru diikuti (paling atas)
 $uid  = $userLogin['id_user'];
 $stmt = $pdo->prepare("
     SELECT r.*, pr.id_peserta,
@@ -13,7 +14,7 @@ $stmt = $pdo->prepare("
     LEFT JOIN peserta_rapat pr ON pr.id_rapat = r.id_rapat AND pr.id_user = ?
     WHERE (r.dibuat_oleh = ? OR pr.id_user = ?)
       AND r.status != 'dibatalkan'
-    ORDER BY r.tanggal ASC, r.waktu_mulai ASC
+    ORDER BY pr.id_peserta DESC, r.id_rapat DESC
 ");
 $stmt->execute([$uid, $uid, $uid, $uid]);
 $rapatList = $stmt->fetchAll();
@@ -62,10 +63,6 @@ include __DIR__ . '/includes/header.php';
       <div class="stat-card">
         <div class="stat-label">Rapat</div>
         <div class="stat-value"><?= $totalRapat ?></div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Izin</div>
-        <div class="stat-value"><?= $totalIzin ?></div>
       </div>
     </div>
   <?php endif; ?>

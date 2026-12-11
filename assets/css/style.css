@@ -938,8 +938,8 @@ img, svg {
 .detail-buttons {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 16px;
+  align-items: stretch;
+  gap: 8px;
 }
 
 .btn-detail {
@@ -951,12 +951,21 @@ img, svg {
   border-radius: 10px;
   font-size: 16px;
   font-weight: 600;
+  text-align: center;
 }
 
 .btn-detail:hover {
   background: var(--primary-hover);
 }
 
+.btn-detail.btn-detail-danger {
+  background: var(--red);
+  color: #fff;
+}
+
+.btn-detail.btn-detail-danger:hover {
+  background: var(--red-hover);
+}
 .tabs {
   display: flex;
   gap: 42px;
@@ -2042,34 +2051,44 @@ img, svg {
 
 .tab-card .pa-success {
   width: 100%;
-  max-width: 340px;
+  max-width: 460px;
   height: auto;
   min-height: 0;
-  margin: 24px auto;
-  padding: 28px 24px;
-  border-radius: 18px;
+  margin: 28px auto;
+  padding: 36px 28px;
+  border-radius: 20px;
 }
 
 .tab-card .pa-success-icon {
-  width: 84px;
-  height: 84px;
-  margin-bottom: 14px;
+  width: 92px;
+  height: 92px;
+  margin-bottom: 16px;
 }
 
 .tab-card .pa-success h2 {
   margin-top: 0;
-  font-size: 18px;
+  font-size: 20px;
   margin-bottom: 6px;
 }
 
 .tab-card .pa-status-pill {
-  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  height: auto;
+  min-height: 34px;
+  margin-top: 10px;
+  padding: 6px 16px 6px 12px;
+  gap: 8px;
+  border-radius: 18px;
   font-size: 14px;
   font-weight: 500;
-  padding: 0 16px 0 12px;
-  gap: 8px;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: left;
   background: #E8F8EE;
-  border-color: #2FB162;
+  border: 1px solid #2FB162;
   color: #129212;
 }
 
@@ -2079,15 +2098,73 @@ img, svg {
   color: #C06A00;
 }
 
+.tab-card .pa-status-pill.pill-sakit {
+  background: #ffedd5;
+  border-color: #f97316;
+  color: #9a3412;
+}
+
 .tab-card .pa-status-dot {
   width: 11px;
   height: 11px;
   border: none;
+  flex-shrink: 0;
   background: #2FB162;
 }
 
 .tab-card .pa-status-dot.dot-izin {
   background: #E08E26;
+}
+
+.tab-card .pa-status-dot.dot-sakit {
+  background: #f97316;
+}
+
+.pa-status-text {
+  word-break: break-word;
+}
+
+.pa-choice-sakit {
+  background: #ffedd5;
+  border-color: #f97316;
+}
+
+.pa-choice-sakit:hover {
+  background: #fed7aa;
+  filter: none;
+}
+
+.pa-badge-hadir {
+  background: #dcfce7;
+  color: #166534;
+  border: 1.5px solid #22c55e;
+}
+
+.pa-badge-sakit {
+  background: #ffedd5;
+  color: #9a3412;
+  border: 1.5px solid #f97316;
+}
+
+.pa-kode-input {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  margin-bottom: 18px;
+  font-size: 26px;
+  font-weight: 700;
+  font-family: 'Roboto Mono', monospace;
+  letter-spacing: 10px;
+  text-align: center;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+}
+
+.pa-kode-input:focus {
+  outline: none;
+  border-color: #1F8A34;
 }
 
 /* Penyesuaian tab notulensi notulis di dalam .tab-card */
@@ -3124,3 +3201,132 @@ button.btn-detail {
   background: #eef2ff !important;
 }
 
+/* ==========================================
+   NOTULENSI MODERATOR RANGKAP NOTULIS
+   ========================================== */
+.nt-mod-textarea {
+  display: block;
+  width: 100%;
+  min-height: 210px;
+  padding: 14px 16px;
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-dark);
+  background: #fff;
+  border: 1.5px solid #000;
+  border-radius: 12px;
+  outline: none;
+  resize: vertical;
+}
+
+.nt-mod-textarea:focus {
+  border-color: var(--primary);
+}
+
+.nt-assigned-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nt-assigned-role {
+  display: inline-block;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--sidebar-active-bg);
+  color: var(--primary);
+}
+
+.pick-empty-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #d4d4d4;
+  margin-top: 8px;
+  margin-bottom: 24px;
+}
+
+.pick-empty-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.nt-banner.nt-banner-compact {
+  height: auto;
+  min-height: 58px;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  padding: 12px 20px;
+}
+
+.nt-banner-icon-sm {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.nt-banner-heading {
+  font-weight: 600;
+  font-size: 15px;
+  color: #000;
+}
+
+.nt-banner-sub {
+  font-size: 13px;
+  color: #333;
+}
+
+.dark-confirm.dark-revisi {
+  height: auto;
+  padding: 22px 26px 24px;
+}
+
+.dark-confirm.dark-revisi .dark-revisi-textarea {
+  display: block;
+  width: 100%;
+  min-height: 92px;
+  padding: 10px 12px;
+  border: 1.5px solid #555;
+  border-radius: 8px;
+  font-family: var(--font-family);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 12px;
+  margin-bottom: 18px;
+  resize: vertical;
+  outline: none;
+}
+
+.dark-confirm.dark-revisi .dark-revisi-textarea:focus {
+  border-color: var(--primary);
+}
+
+.dark-confirm.dark-revisi .confirm-actions {
+  position: static;
+  justify-content: flex-end;
+}
+
+/* ==========================================
+   STATUS SIMPAN DRAF NOTULIS
+   ========================================== */
+.nt-save-hint {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #666;
+}
+
+.nt-save-hint.is-warning {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.btn-nt-outline.btn-nt-locked {
+  opacity: 0.55;
+  border-color: #d4d4d4;
+  color: #777;
+  cursor: not-allowed;
+}

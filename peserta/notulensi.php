@@ -61,6 +61,12 @@ include __DIR__ . '/../includes/header.php';
     <div class="detail-buttons">
         <a href="<?= e($rapat['link_meeting'] ?: 'https://meet.google.com/') ?>" target="_blank" rel="noopener"
             class="btn-detail">Buka link meeting</a>
+
+        <?php if ($rapat['role'] !== 'Moderator'): ?>
+        <button type="button" class="btn-detail btn-detail-danger" id="btn-buka-keluar-rapat">
+            Keluar Rapat
+        </button>
+        <?php endif; ?>
     </div>
 </div>
 

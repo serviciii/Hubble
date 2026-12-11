@@ -2,20 +2,19 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/helpers.php';
 
-$userLogin = wajibLogin($pdo);
-$idRapat   = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$userLogin = wajibLogin($pdo);$idRapat   = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
 if ($idRapat > 0) {
-    $stmt = $pdo->prepare("
+    $stmt =$pdo->prepare("
         SELECT r.*, pr.id_peserta, pr.role
         FROM peserta_rapat pr
         JOIN rapat r ON r.id_rapat = pr.id_rapat
         WHERE pr.id_user = ? AND pr.id_rapat = ? AND r.status != 'dibatalkan'
         LIMIT 1
     ");
-    $stmt->execute([$userLogin['id_user'], $idRapat]);
+    $stmt->execute([$userLogin['id_user'],$idRapat]);
 } else {
-    $stmt = $pdo->prepare("
+    $stmt =$pdo->prepare("
         SELECT r.*, pr.id_peserta, pr.role
         FROM peserta_rapat pr
         JOIN rapat r ON r.id_rapat = pr.id_rapat
@@ -25,7 +24,7 @@ if ($idRapat > 0) {
     ");
     $stmt->execute([$userLogin['id_user']]);
 }
-$rapat = $stmt->fetch();
+$rapat =$stmt->fetch();
 
 if (!$rapat) {
     redirect('dashboard.php');
@@ -39,7 +38,7 @@ if ($rapat['role'] !== 'Notulis') {
 }
 
 // Ambil atau siapkan baris notulen
-$stmtNotulen = $pdo->prepare("
+$stmtNotulen =$pdo->prepare("
     SELECT n.*, u.nama AS reviewer_nama
     FROM notulen n
     LEFT JOIN users u ON u.id_user = n.reviewed_by_user_id
@@ -50,8 +49,8 @@ $stmtNotulen->execute([$rapat['id_rapat']]);
 $notulen = $stmtNotulen->fetch();
 
 if (!$notulen) {
-    $stmtIns = $pdo->prepare("INSERT INTO notulen (id_rapat, id_penulis_peserta, status) VALUES (?, ?, 'draft')");
-    $stmtIns->execute([$rapat['id_rapat'], $rapat['id_peserta']]);
+    $stmtIns =$pdo->prepare("INSERT INTO notulen (id_rapat, id_penulis_peserta, status) VALUES (?, ?, 'draft')");
+    $stmtIns->execute([$rapat['id_rapat'],$rapat['id_peserta']]);
     $notulen = [
         'id_rapat'      => $rapat['id_rapat'],
         'isi_notulen'   => '',
@@ -62,11 +61,18 @@ if (!$notulen) {
     ];
 }
 
+// Cek apakah draf sudah tersimpan & siap diajukan
+$isiTersimpan   = trim($notulen['isi_notulen'] ?? '');
+$sudahSimpanDraf = ($isiTersimpan !== '');
+
+if ($notulen['status'] === 'revision_requested') {
+    $hashRevisi      = md5($isiTersimpan . '|' . ($notulen['review_note'] ?? ''));
+    $sudahSimpanDraf = ($isiTersimpan !== '' && (($_SESSION['revisi_saved'][$rapat['id_rapat']] ?? '') ===$hashRevisi));
+}
+
 $suksesMsg  = getFlash('sukses');
-$errorMsg   = getFlash('error');
-$pageTitle  = 'Notulensi Notulis - Hubble';
-$pageDesc   = 'Notulensi rapat untuk notulis di Hubble.';
-$activeMenu = 'rapat';
+$errorMsg   = getFlash('error');$pageTitle  = 'Notulensi Notulis - Hubble';
+$pageDesc   = 'Notulensi rapat untuk notulis di Hubble.';$activeMenu = 'rapat';
 
 include __DIR__ . '/../includes/header.php';
 ?>
@@ -104,18 +110,28 @@ include __DIR__ . '/../includes/header.php';
     <?php if ($notulen['status'] === 'draft'): ?>
     <!-- Tampilan 1: Draf -->
     <section id="view-draf" class="nt-view">
-        <form method="POST" action="<?= base_url('proses/notulensi.php') ?>" class="nt-notulis-card">
+        <form method="POST" action="<?= base_url('proses/notulensi.php') ?>" class="nt-notulis-card" id="form-notulensi">
             <input type="hidden" name="id_rapat" value="<?= $rapat['id_rapat'] ?>">
             <div class="nt-notulis-header">
                 <h2>Draft notulensi</h2>
                 <span class="nt-badge nt-badge-draf">[Draf]</span>
             </div>
             <textarea class="nt-notulis-text" id="text-draf" name="isi_notulen"
+                data-saved="<?= e($isiTersimpan) ?>"
+                data-ready="<?= $sudahSimpanDraf ? '1' : '0' ?>"
                 placeholder="Tulis poin pembahasan, keputusan, dan action item di sini..."><?= e(old('isi_notulen', $notulen['isi_notulen'] ?? '')) ?></textarea>
+
+            <p class="nt-save-hint" id="nt-save-hint">
+                <?= $sudahSimpanDraf
+                    ? 'Draf sudah tersimpan. Kamu masih bisa mengeditnya atau langsung mengajukan ke moderator.'
+                    : 'Simpan draf terlebih dahulu sebelum mengajukan ke moderator.' ?>
+            </p>
+
             <div class="nt-notulis-actions">
                 <button type="submit" name="aksi" value="simpan_draf" class="btn-nt-biru">Simpan Draf</button>
-                <button type="submit" name="aksi" value="ajukan" class="btn-nt-outline" id="btn-ajukan-moderator">Ajukan
-                    ke Moderator</button>
+                <button type="submit" name="aksi" value="ajukan"
+                    class="btn-nt-outline <?= $sudahSimpanDraf ? '' : 'btn-nt-locked' ?>"
+                    id="btn-ajukan-moderator">Ajukan ke Moderator</button>
             </div>
         </form>
     </section>
@@ -133,18 +149,28 @@ include __DIR__ . '/../includes/header.php';
                 <span><?= e($notulen['review_note'] ?: 'Silakan perbaiki isi notulensi.') ?></span>
             </div>
         </div>
-        <form method="POST" action="<?= base_url('proses/notulensi.php') ?>" class="nt-notulis-card nt-card-revisi">
+        <form method="POST" action="<?= base_url('proses/notulensi.php') ?>" class="nt-notulis-card nt-card-revisi" id="form-notulensi">
             <input type="hidden" name="id_rapat" value="<?= $rapat['id_rapat'] ?>">
             <div class="nt-notulis-header">
                 <h2>Draft notulensi</h2>
                 <span class="nt-badge nt-badge-revisi">Perlu revisi</span>
             </div>
             <textarea class="nt-notulis-text nt-text-revisi" id="text-revisi" name="isi_notulen"
+                data-saved="<?= e($isiTersimpan) ?>"
+                data-ready="<?= $sudahSimpanDraf ? '1' : '0' ?>"
                 placeholder="Tulis poin pembahasan, keputusan, dan action item di sini..."><?= e(old('isi_notulen', $notulen['isi_notulen'] ?? '')) ?></textarea>
+
+            <p class="nt-save-hint" id="nt-save-hint">
+                <?= $sudahSimpanDraf
+                    ? 'Perubahan revisi sudah disimpan. Kamu bisa mengedit lagi atau mengajukan ulang ke moderator.'
+                    : 'Perbaiki draf dan klik "Simpan Draf" terlebih dahulu sebelum mengajukan ulang.' ?>
+            </p>
+
             <div class="nt-notulis-actions">
                 <button type="submit" name="aksi" value="simpan_draf" class="btn-nt-biru">Simpan Draf</button>
-                <button type="submit" name="aksi" value="ajukan" class="btn-nt-outline" id="btn-ajukan-ulang">Ajukan
-                    Ulang</button>
+                <button type="submit" name="aksi" value="ajukan"
+                    class="btn-nt-outline <?= $sudahSimpanDraf ? '' : 'btn-nt-locked' ?>"
+                    id="btn-ajukan-ulang">Ajukan Ulang</button>
             </div>
         </form>
     </section>
@@ -209,5 +235,65 @@ include __DIR__ . '/../includes/header.php';
     </section>
     <?php endif; ?>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const textarea  = document.getElementById('text-draf') || document.getElementById('text-revisi');
+    const btnAjukan = document.getElementById('btn-ajukan-moderator') || document.getElementById('btn-ajukan-ulang');
+    const hintEl    = document.getElementById('nt-save-hint');
+
+    if (!textarea || !btnAjukan) return;
+
+    const savedText    = (textarea.dataset.saved || '').trim();
+    const initialReady = textarea.dataset.ready === '1';
+
+    function isReadyToSubmit() {
+        const currentText = textarea.value.trim();
+        return initialReady && currentText !== '' && currentText === savedText;
+    }
+
+    function updateStatus() {
+        const currentText = textarea.value.trim();
+
+        if (isReadyToSubmit()) {
+            btnAjukan.classList.remove('btn-nt-locked');
+            if (hintEl) {
+                hintEl.classList.remove('is-warning');
+                hintEl.textContent = 'Draf sudah tersimpan. Kamu masih bisa mengeditnya atau langsung mengajukan ke moderator.';
+            }
+        } else {
+            btnAjukan.classList.add('btn-nt-locked');
+            if (hintEl) {
+                hintEl.classList.remove('is-warning');
+                if (currentText === '') {
+                    hintEl.textContent = 'Tulis isi notulensi lalu klik "Simpan Draf" terlebih dahulu.';
+                } else if (savedText === '' || !initialReady) {
+                    hintEl.textContent = 'Draf belum disimpan. Klik "Simpan Draf" terlebih dahulu sebelum mengajukan.';
+                } else {
+                    hintEl.textContent = 'Ada perubahan yang belum disimpan. Klik "Simpan Draf" dulu sebelum mengajukan.';
+                }
+            }
+        }
+    }
+
+    textarea.addEventListener('input', updateStatus);
+
+    btnAjukan.addEventListener('click', function (e) {
+        if (!isReadyToSubmit()) {
+            e.preventDefault();
+            const currentText = textarea.value.trim();
+            if (hintEl) {
+                hintEl.classList.add('is-warning');
+                if (currentText === '') {
+                    hintEl.textContent = 'Isi draf masih kosong! Tulis catatan rapat lalu klik "Simpan Draf" terlebih dahulu.';
+                } else {
+                    hintEl.textContent = 'Tidak bisa langsung mengajukan: silakan klik "Simpan Draf" terlebih dahulu agar perubahanmu tersimpan.';
+                }
+            }
+            textarea.focus();
+        }
+    });
+});
+</script>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>

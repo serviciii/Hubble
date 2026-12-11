@@ -76,6 +76,9 @@ if ($aksi === 'buat') {
         $stmtCek->execute([$kodeRapat]);
     } while ($stmtCek->fetch());
 
+    // Buat kode presensi 4 digit acak otomatis (0000 - 9999)
+    $kodePresensi = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
+
     $passcodePlain = $passcode !== '' ? $passcode : null;
     $passcodeHash  = $passcode !== '' ? password_hash($passcode, PASSWORD_DEFAULT) : null;
 
@@ -85,8 +88,8 @@ if ($aksi === 'buat') {
             INSERT INTO rapat (
                 dibuat_oleh, judul, tanggal, waktu_mulai, waktu_selesai,
                 lokasi, link_meeting, passcode_hash, passcode, agenda,
-                berulang, pola_berulang, kode_rapat, status, presensi_dibuka
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'terjadwal', 0)
+                berulang, pola_berulang, kode_rapat, status, presensi_dibuka, kode_presensi
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'terjadwal', 0, ?)
         ");
         $stmtIns->execute([
             $userLogin['id_user'],
@@ -102,6 +105,7 @@ if ($aksi === 'buat') {
             $berulang,
             $polaBerulang,
             $kodeRapat,
+            $kodePresensi,
         ]);
 
         $idRapatBaru = (int) $pdo->lastInsertId();
@@ -109,17 +113,11 @@ if ($aksi === 'buat') {
         $pdo->commit();
         setFlash('sukses', 'Jadwal rapat berhasil dibuat.');
         redirect('moderator/detail-rapat.php?id=' . $idRapatBaru);
-
-       // Masukkan pembuat rapat sebagai Moderator di tabel peserta_rapat
-        $stmtPeserta = $pdo->prepare("INSERT INTO peserta_rapat (id_rapat, id_user, role) VALUES (?, ?, 'Moderator')");
-        $stmtPeserta->execute([$idRapatBaru, $userLogin['id_user']]);
-
-        $pdo->commit();
-        setFlash('sukses', 'Jadwal rapat berhasil dibuat.');
-        redirect('moderator/detail-rapat.php?id=' . $idRapatBaru);
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        setFlash('error', 'Terjadi kesalahan saat menyimpan rapat.');
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        setFlash('error', 'Terjadi kesalahan saat menyimpan rapat: ' . $e->getMessage());
         setOld($oldInput);
         redirect('moderator/buat-rapat.php');
     }
