@@ -5,9 +5,8 @@ require_once __DIR__ . '/config/helpers.php';
 $userLogin = wajibLogin($pdo);
 
 // Ambil semua rapat aktif yang dibuat (Moderator) maupun diikuti (Notulis/Anggota)
-// Diurutkan dari rapat yang paling baru dibuat atau baru diikuti (paling atas)
-$uid  = $userLogin['id_user'];
-$stmt = $pdo->prepare("
+$uid  =$userLogin['id_user'];
+$stmt =$pdo->prepare("
     SELECT r.*, pr.id_peserta,
            CASE WHEN r.dibuat_oleh = ? THEN 'Moderator' ELSE pr.role END AS role
     FROM rapat r
@@ -16,30 +15,41 @@ $stmt = $pdo->prepare("
       AND r.status != 'dibatalkan'
     ORDER BY pr.id_peserta DESC, r.id_rapat DESC
 ");
-$stmt->execute([$uid, $uid, $uid, $uid]);
-$rapatList = $stmt->fetchAll();
+$stmt->execute([$uid,$uid, $uid,$uid]);
+$rapatList =$stmt->fetchAll();
 
 $totalRapat = count($rapatList);
 
-// Hitung total status izin milik pengguna ini
-$stmtIzin = $pdo->prepare("
-    SELECT COUNT(*)
-    FROM presensi p
-    JOIN peserta_rapat pr ON pr.id_peserta = p.id_peserta
-    WHERE pr.id_user = ? AND p.status = 'izin'
-");
-$stmtIzin->execute([$userLogin['id_user']]);
-$totalIzin = (int) $stmtIzin->fetchColumn();
+// Siapkan data event untuk kalender di Dashboard
+$calendarEvents = [];
+foreach ($rapatList as $rapat) {$isModerator = ((int) $rapat['dibuat_oleh'] === (int)$userLogin['id_user']);
+    $linkTujuan  =$isModerator
+        ? base_url('moderator/detail-rapat.php?id=' . $rapat['id_rapat'])
+        : base_url('peserta/detail-rapat.php?id=' . $rapat['id_rapat']);
 
-$infoMessage     = getFlash('info');
-$joinBerhasilUrl = getFlash('join_berhasil_url');
-$joinGagalPesan  = getFlash('join_gagal');
-$openJoinKode    = getFlash('open_join_kode');
+    $calendarEvents[] = [
+        'id'              => (string) $rapat['id_rapat'],
+        'title'           => $rapat['judul'],
+        'start'           => $rapat['tanggal'] . 'T' .$rapat['waktu_mulai'],
+        'end'             => $rapat['tanggal'] . 'T' .$rapat['waktu_selesai'],
+        'url'             => $linkTujuan,
+        'backgroundColor' => $isModerator ? '#3358FF' : '#16A34A',
+        'borderColor'     => $isModerator ? '#3358FF' : '#16A34A',
+        'extendedProps'   => [
+            'role'  => $isModerator ? 'Moderator' : $rapat['role'],
+            'kode'  => $rapat['kode_rapat'],
+            'waktu' => substr($rapat['waktu_mulai'], 0, 5) . ' - ' . substr($rapat['waktu_selesai'], 0, 5),
+        ],
+    ];
+}
+
+$infoMessage     = getFlash('info');$joinBerhasilUrl = getFlash('join_berhasil_url');
+$joinGagalPesan  = getFlash('join_gagal');$openJoinKode    = getFlash('open_join_kode');
 
 $isRapatSaya = (($_GET['view'] ?? '') === 'rapat');
-$pageTitle   = $isRapatSaya ? 'Rapat Saya - Hubble' : 'Dashboard - Hubble';
+$pageTitle   =$isRapatSaya ? 'Rapat Saya - Hubble' : 'Dashboard - Hubble';
 $pageDesc    = 'Dashboard Hubble - kelola dan pantau semua rapat Anda.';
-$activeMenu  = $isRapatSaya ? 'rapat' : 'dashboard';
+$activeMenu  =$isRapatSaya ? 'rapat' : 'dashboard';
 
 include __DIR__ . '/includes/header.php';
 ?>
@@ -60,51 +70,75 @@ include __DIR__ . '/includes/header.php';
 <?php if (!$isRapatSaya): ?>
     <!-- Kartu statistik -->
     <div class="stats-row">
-      <div class="stat-card">
-        <div class="stat-label">Rapat</div>
-        <div class="stat-value"><?= $totalRapat ?></div>
-      </div>
-    </div>
-  <?php endif; ?>
-
-<!-- Rapat Mendatang -->
-<section class="upcoming-section">
-    <h2>Rapat Mendatang</h2>
-
-    <?php if (empty($rapatList)): ?>
-    <div class="upcoming-empty">
-        <img src="<?= base_url('assets/img/calendar.svg') ?>" alt="Ilustrasi kalender">
-        <div class="upcoming-empty-text">
-            <p>Belum ada rapat mendatang</p>
-            <p>Rapatmu akan muncul di sini.</p>
+        <div class="stat-card">
+            <div class="stat-label">Rapat</div>
+            <div class="stat-value"><?= $totalRapat ?></div>
         </div>
     </div>
-    <?php else: ?>
-    <div class="upcoming-list">
-        <?php foreach ($rapatList as $rapat): ?>
-        <?php
-            $isModerator = ((int) $rapat['dibuat_oleh'] === (int) $userLogin['id_user']);
-            $linkTujuan  = $isModerator
-                ? base_url('moderator/detail-rapat.php?id=' . $rapat['id_rapat'])
-                : base_url('peserta/detail-rapat.php?id=' . $rapat['id_rapat']);
-          ?>
-        <a href="<?= $linkTujuan ?>" class="upcoming-item">
-            <div class="upcoming-item-info">
-                <div class="upcoming-item-title"><?= e($rapat['judul']) ?></div>
-                <div class="upcoming-item-date">
-                    <?= formatTanggalIndo($rapat['tanggal']) ?>
-                    &bull; <?= substr($rapat['waktu_mulai'], 0, 5) ?> - <?= substr($rapat['waktu_selesai'], 0, 5) ?>
+
+    <!-- Konten Dashboard: Empty state atau Kalender Rapat -->
+    <section class="upcoming-section">
+        <h2>Kalender Rapat</h2>
+
+        <?php if (empty($rapatList)): ?>
+        <div class="upcoming-empty">
+            <img src="<?= base_url('assets/img/calendar.svg') ?>" alt="Ilustrasi kalender">
+            <div class="upcoming-empty-text">
+                <p>Belum ada rapat mendatang</p>
+                <p>Rapatmu akan muncul di sini.</p>
+            </div>
+        </div>
+        <?php else: ?>
+        <div class="calendar-legend">
+            <span class="legend-item"><span class="legend-dot legend-mod"></span> Moderator</span>
+            <span class="legend-item"><span class="legend-dot legend-peserta"></span> Peserta / Notulis</span>
+        </div>
+        <div class="calendar-card">
+            <div id="rapat-calendar"></div>
+        </div>
+        <?php endif; ?>
+    </section>
+
+<?php else: ?>
+    <!-- Halaman Rapat Saya: tetap list kartu seperti sekarang -->
+    <section class="upcoming-section">
+        <h2>Rapat Mendatang</h2>
+
+        <?php if (empty($rapatList)): ?>
+        <div class="upcoming-empty">
+            <img src="<?= base_url('assets/img/calendar.svg') ?>" alt="Ilustrasi kalender">
+            <div class="upcoming-empty-text">
+                <p>Belum ada rapat mendatang</p>
+                <p>Rapatmu akan muncul di sini.</p>
+            </div>
+        </div>
+        <?php else: ?>
+        <div class="upcoming-list">
+            <?php foreach ($rapatList as$rapat): ?>
+            <?php
+                $isModerator = ((int) $rapat['dibuat_oleh'] === (int)$userLogin['id_user']);
+                $linkTujuan  =$isModerator
+                    ? base_url('moderator/detail-rapat.php?id=' . $rapat['id_rapat'])
+                    : base_url('peserta/detail-rapat.php?id=' . $rapat['id_rapat']);
+            ?>
+            <a href="<?= $linkTujuan ?>" class="upcoming-item">
+                <div class="upcoming-item-info">
+                    <div class="upcoming-item-title"><?= e($rapat['judul']) ?></div>
+                    <div class="upcoming-item-date">
+                        <?= formatTanggalIndo($rapat['tanggal']) ?>
+                        &bull; <?= substr($rapat['waktu_mulai'], 0, 5) ?> - <?= substr($rapat['waktu_selesai'], 0, 5) ?>
+                    </div>
                 </div>
-            </div>
-            <div class="upcoming-item-meta">
-                <span class="upcoming-badge-code">Kode: <?= e($rapat['kode_rapat']) ?></span>
-                <span class="upcoming-badge-role"><?= $isModerator ? 'Moderator' : e($rapat['role']) ?></span>
-            </div>
-        </a>
-        <?php endforeach; ?>
-    </div>
-    <?php endif; ?>
-</section>
+                <div class="upcoming-item-meta">
+                    <span class="upcoming-badge-code">Kode: <?= e($rapat['kode_rapat']) ?></span>
+                    <span class="upcoming-badge-role"><?= $isModerator ? 'Moderator' : e($rapat['role']) ?></span>
+                </div>
+            </a>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
 
 <!-- Modal Join Rapat -->
 <div class="modal-overlay join-overlay <?= $openJoinKode ? 'show' : '' ?>" id="modal-join">
@@ -157,4 +191,54 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <script src="<?= base_url('assets/js/join.js') ?>"></script>
+
+<?php if (!$isRapatSaya && !empty($rapatList)): ?>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const calendarEl = document.getElementById('rapat-calendar');
+    if (!calendarEl) return;
+
+    const eventsData = <?= json_encode($calendarEvents, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'id',
+        firstDay: 0, // Minggu (Min) di kolom pertama
+        height: 'auto',
+        dayMaxEvents: 3,
+        headerToolbar: {
+            left: 'prev,next',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
+        },
+        buttonText: {
+            month: 'month',
+            week: 'week',
+            day: 'day',
+            list: 'list'
+        },
+        eventTimeFormat: {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        },
+        events: eventsData,
+        eventDidMount: function (info) {
+            const props = info.event.extendedProps;
+            info.el.title = info.event.title + ' (' + props.waktu + ' • ' + props.role + ')';
+        },
+        eventClick: function (info) {
+            if (info.event.url) {
+                info.jsEvent.preventDefault();
+                window.location.href = info.event.url;
+            }
+        }
+    });
+
+    calendar.render();
+});
+</script>
+<?php endif; ?>
+
 <?php include __DIR__ . '/includes/footer.php'; ?>

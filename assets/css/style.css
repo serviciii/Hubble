@@ -3330,3 +3330,189 @@ button.btn-detail {
   color: #777;
   cursor: not-allowed;
 }
+
+/* ==========================================
+   KALENDER RAPAT DI DASHBOARD
+   ========================================== */
+.calendar-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--sidebar-active-bg);
+  color: var(--primary);
+}
+
+.legend-item:last-child {
+  background: #E8F8EE;
+  color: #15803D;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.legend-dot.legend-mod {
+  background: var(--primary);
+}
+
+.legend-dot.legend-peserta {
+  background: #16A34A;
+}
+
+.calendar-card {
+  background: var(--card-bg);
+  border: 1.5px solid var(--border-gray);
+  border-radius: 18px;
+  padding: 22px;
+}
+
+.calendar-card .fc {
+  font-family: var(--font-family);
+  font-size: 13px;
+  --fc-border-color: #E5E7EB;
+  --fc-today-bg-color: #EEF2FF;
+}
+
+.calendar-card .fc .fc-header-toolbar {
+  margin-bottom: 18px;
+  gap: 12px;
+}
+
+.calendar-card .fc .fc-toolbar-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+/* Tombol navigasi < dan > */
+.calendar-card .fc .fc-toolbar-chunk:first-child .fc-button-group {
+  gap: 6px;
+}
+
+.calendar-card .fc .fc-prev-button,
+.calendar-card .fc .fc-next-button {
+  background: var(--card-bg) !important;
+  border: 1.5px solid var(--border-gray) !important;
+  color: var(--text-dark) !important;
+  border-radius: 10px !important;
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.calendar-card .fc .fc-prev-button:hover,
+.calendar-card .fc .fc-next-button:hover {
+  background: var(--sidebar-active-bg) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary) !important;
+}
+
+/* Segmented control Month / Week / Day / List */
+.calendar-card .fc .fc-toolbar-chunk:last-child .fc-button-group {
+  background: #F3F4F6;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid #E5E7EB;
+  gap: 4px;
+}
+
+.calendar-card .fc .fc-toolbar-chunk:last-child .fc-button {
+  background: transparent !important;
+  border: none !important;
+  color: #666666 !important;
+  border-radius: 9px !important;
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+  padding: 6px 14px;
+  box-shadow: none !important;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.calendar-card .fc .fc-toolbar-chunk:last-child .fc-button:hover {
+  color: var(--primary) !important;
+  background: rgba(51, 88, 255, 0.08) !important;
+}
+
+.calendar-card .fc .fc-toolbar-chunk:last-child .fc-button.fc-button-active {
+  background: var(--primary) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(51, 88, 255, 0.25) !important;
+}
+
+/* Grid kalender rounded */
+.calendar-card .fc .fc-scrollgrid {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #E5E7EB;
+}
+
+.calendar-card .fc .fc-col-header-cell {
+  background-color: #F8FAFC;
+  padding: 10px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555555;
+}
+
+.calendar-card .fc .fc-daygrid-day-number {
+  padding: 8px 10px;
+  color: var(--text-dark);
+  font-weight: 500;
+}
+
+.calendar-card .fc .fc-day-today .fc-daygrid-day-number {
+  background: var(--primary);
+  color: #ffffff;
+  border-radius: 999px;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 6px;
+  padding: 0;
+}
+
+.calendar-card .fc-event {
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .calendar-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .calendar-card .fc .fc-toolbar {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
