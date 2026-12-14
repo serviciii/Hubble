@@ -53,10 +53,11 @@ $linkNotulensi = $rapat['role'] === 'Notulis'
     ? base_url('notulis/notulensi.php?id=' . $rapat['id_rapat'])
     : base_url('peserta/notulensi.php?id=' . $rapat['id_rapat']);
 
-$errorMsg   = getFlash('error');
-$pageTitle  = 'Presensi - Hubble';
-$pageDesc   = 'Presensi rapat untuk anggota di Hubble: tandai kehadiran atau ajukan izin.';
-$activeMenu = 'rapat';
+$errorMsg      = getFlash('error');
+$bukaFormHadir = getFlash('open_modal_hadir');
+$pageTitle     = 'Presensi - Hubble';
+$pageDesc      = 'Presensi rapat untuk anggota di Hubble: tandai kehadiran atau ajukan izin.';
+$activeMenu    = 'rapat';
 
 include __DIR__ . '/../includes/header.php';
 ?>
@@ -104,10 +105,9 @@ include __DIR__ . '/../includes/header.php';
         <h2>Presensi berhasil dicatat</h2>
         <p>Status kamu:</p>
         <?php if ($presensiSaya['status'] === 'hadir'): ?>
-        <?php $teksStatus = $presensiSaya['status_ketepatan'] === 'terlambat' ? 'Hadir terlambat' : 'Hadir tepat waktu'; ?>
-        <span class="pa-status-pill" title="<?= e($teksStatus) ?>">
+        <span class="pa-status-pill" title="Hadir">
             <span class="pa-status-dot dot-hadir"></span>
-            <span class="pa-status-text"><?= e($teksStatus) ?></span>
+            <span class="pa-status-text">Hadir</span>
         </span>
         <?php elseif ($presensiSaya['status'] === 'sakit'): ?>
         <?php $teksStatus = 'Sakit' . (!empty($presensiSaya['alasan_izin']) ? ' (' . $presensiSaya['alasan_izin'] . ')' : ''); ?>
@@ -193,7 +193,7 @@ include __DIR__ . '/../includes/header.php';
 
     <?php elseif ($fase === 'berlangsung'): ?>
     <!-- Tampilan B: Rapat sedang berlangsung (cuma ada tombol Hadir) -->
-    <section class="pa-open" data-view="pilihan">
+    <section class="pa-open" data-view="pilihan" <?= $bukaFormHadir ? 'hidden' : '' ?>>
         <div class="pa-banner">
             <div class="pa-banner-title">
                 <svg viewBox="0 0 38 38" aria-hidden="true">
@@ -222,8 +222,8 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </section>
 
-    <!-- Form Input Kode Presensi (muncul setelah tombol Hadir diklik) -->
-    <section class="pa-izin" data-view="form-hadir" hidden>
+    <!-- Form Input Kode Presensi (muncul setelah tombol Hadir diklik atau saat kode salah) -->
+    <section class="pa-izin" data-view="form-hadir" <?= $bukaFormHadir ? '' : 'hidden' ?>>
         <button type="button" class="pa-back" data-kembali>&larr; Kembali</button>
 
         <div class="pa-picked">
@@ -256,6 +256,59 @@ include __DIR__ . '/../includes/header.php';
     </section>
     <?php endif; ?>
 </div>
+
+<?php if ($rapat['role'] !== 'Moderator'): ?>
+<!-- Modal konfirmasi keluar rapat -->
+<div class="modal-overlay" id="modal-keluar-rapat">
+    <div class="pm-card" role="dialog" aria-modal="true" aria-labelledby="keluar-rapat-title">
+        <button type="button" class="pm-close" id="btn-close-keluar-rapat" aria-label="Tutup">
+            <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M3 3 L25 25 M25 3 L3 25" stroke="#000" stroke-width="1.5" fill="none" />
+            </svg>
+        </button>
+        <h2 class="pm-title" id="keluar-rapat-title">Keluar dari Rapat?</h2>
+        <p class="pm-text">
+            Kamu akan dihapus dari daftar peserta rapat <strong><?= e($rapat['judul']) ?></strong> beserta catatan
+            presensimu di rapat ini.
+        </p>
+        <form method="POST" action="<?= base_url('proses/keluar-rapat.php') ?>" class="pm-actions">
+            <input type="hidden" name="id_rapat" value="<?= $rapat['id_rapat'] ?>">
+            <button type="submit" class="pm-btn pm-btn-primary" style="background: #dc2626; border-color: #dc2626;">Ya,
+                Keluar</button>
+            <button type="button" class="pm-btn pm-btn-outline" id="btn-batal-keluar-rapat">Batal</button>
+        </form>
+    </div>
+</div>
+<script>
+(function() {
+    var modalKeluar = document.getElementById('modal-keluar-rapat');
+    var btnBuka = document.getElementById('btn-buka-keluar-rapat');
+    var btnClose = document.getElementById('btn-close-keluar-rapat');
+    var btnBatal = document.getElementById('btn-batal-keluar-rapat');
+
+    if (btnBuka && modalKeluar) {
+        btnBuka.addEventListener('click', function() {
+            modalKeluar.classList.add('show');
+        });
+    }
+    if (btnClose && modalKeluar) {
+        btnClose.addEventListener('click', function() {
+            modalKeluar.classList.remove('show');
+        });
+    }
+    if (btnBatal && modalKeluar) {
+        btnBatal.addEventListener('click', function() {
+            modalKeluar.classList.remove('show');
+        });
+    }
+    if (modalKeluar) {
+        modalKeluar.addEventListener('click', function(e) {
+            if (e.target === modalKeluar) modalKeluar.classList.remove('show');
+        });
+    }
+})();
+</script>
+<?php endif; ?>
 
 <script>
 (function() {

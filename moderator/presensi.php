@@ -44,17 +44,18 @@ if ($now < $waktuMulaiTs) {
 // Overwrite aktif mulai jam rapat dimulai sampai 1 jam setelah rapat selesai
 // Di moderator/presensi.php
 $bisaOverwrite = ($now <= $batasOverwriteTs);
-// Ambil daftar peserta (Anggota & Notulis) + status presensi
+
+// Ambil daftar peserta (Anggota & Notulis, kecuali moderator/pembuat rapat) + status presensi
 $stmtPeserta = $pdo->prepare("
     SELECT pr.id_peserta, pr.role, u.nama, u.email,
            p.status AS status_presensi, p.alasan_izin, p.attended_at, p.overridden_at
     FROM peserta_rapat pr
     JOIN users u ON u.id_user = pr.id_user
     LEFT JOIN presensi p ON p.id_peserta = pr.id_peserta
-    WHERE pr.id_rapat = ? AND pr.role != 'Moderator'
+    WHERE pr.id_rapat = ? AND pr.role != 'Moderator' AND pr.id_user != ?
     ORDER BY pr.id_peserta ASC
 ");
-$stmtPeserta->execute([$rapat['id_rapat']]);
+$stmtPeserta->execute([$rapat['id_rapat'], $rapat['dibuat_oleh']]);
 $pesertaList = $stmtPeserta->fetchAll();
 
 $totalPeserta = count($pesertaList);
@@ -101,7 +102,7 @@ include __DIR__ . '/../includes/header.php';
     <a href="<?= base_url('moderator/detail-rapat.php?id=' . $rapat['id_rapat']) ?>" class="tab">Info &amp; agenda</a>
     <a href="<?= base_url('moderator/presensi.php?id=' . $rapat['id_rapat']) ?>" class="tab active">Presensi</a>
     <a href="<?= base_url('moderator/notulensi.php?id=' . $rapat['id_rapat']) ?>" class="tab">Notulensi</a>
-    <a href="<?= base_url('moderator/rekap-kehadiran.php?id=' . $rapat['id_rapat']) ?>" class="tab">Rekap Kehadiran</a>
+    <!-- <a href="<?= base_url('moderator/rekap-kehadiran.php?id=' . $rapat['id_rapat']) ?>" class="tab">Rekap Kehadiran</a> -->
 </nav>
 
 <?php if ($suksesMsg): ?>
@@ -121,7 +122,8 @@ include __DIR__ . '/../includes/header.php';
             </div>
             <div class="stat-card">
                 <div class="stat-label">Hadir / Izin / Sakit</div>
-                <div class="stat-value" style="font-size: 22px;"><?= $jumlahHadir ?> / <?= $jumlahIzin ?> / <?= $jumlahSakit ?></div>
+                <div class="stat-value" style="font-size: 22px;"><?= $jumlahHadir ?> / <?= $jumlahIzin ?> /
+                    <?= $jumlahSakit ?></div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Total peserta</div>
@@ -133,31 +135,44 @@ include __DIR__ . '/../includes/header.php';
         <div class="presence-banner" style="background: #f4f6fa; border-color: #cbd5e1;">
             <div class="presence-banner-text" style="color: #1e293b;">
                 <span>
-                    <strong>Rapat belum dimulai.</strong> Pengajuan <strong>Izin &amp; Sakit</strong> sudah terbuka untuk peserta.
-                    Kode presensi 4 digit baru akan tampil otomatis saat rapat dimulai pukul <strong><?= substr($rapat['waktu_mulai'], 0, 5) ?></strong>.
+                    <strong>Rapat belum dimulai.</strong> Pengajuan <strong>Izin &amp; Sakit</strong> sudah terbuka
+                    untuk peserta.
+                    Kode presensi 4 digit baru akan tampil otomatis saat rapat dimulai pukul
+                    <strong><?= substr($rapat['waktu_mulai'], 0, 5) ?></strong>.
                 </span>
             </div>
         </div>
 
         <?php elseif ($fase === 'berlangsung'): ?>
-        <div class="presence-banner" style="flex-wrap: wrap; gap: 14px;">
+        <div class="presence-banner" style="height: auto; min-height: 60px; padding: 14px 20px; margin-bottom: 12px;">
             <div class="presence-banner-text">
                 <svg viewBox="0 0 30 30" aria-hidden="true">
                     <circle cx="15" cy="15" r="13" fill="none" stroke="#2FB162" stroke-width="2" />
                     <path d="M8.5 15.5 L13 20 L21.5 10.5" fill="none" stroke="#2FB162" stroke-width="2" />
                 </svg>
                 <span>
-                    Presensi Hadir sedang berlangsung hingga <strong><?= substr($rapat['waktu_selesai'], 0, 5) ?></strong> (koreksi status aktif hingga <strong><?= date('H:i', $batasOverwriteTs) ?></strong>).
-                    Bagikan kode berikut kepada peserta:
+                    Presensi Hadir sedang berlangsung hingga
+                    <strong><?= substr($rapat['waktu_selesai'], 0, 5) ?></strong> (koreksi status aktif hingga
+                    <strong><?= date('H:i', $batasOverwriteTs) ?></strong>).
                 </span>
             </div>
-            <div style="display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid #2FB162; padding: 6px 14px; border-radius: 10px;">
-                <span style="font-size: 12px; color: #555;">Kode Presensi:</span>
-                <strong id="kode-presensi-mod" style="font-family: 'Roboto Mono', monospace; font-size: 22px; letter-spacing: 4px; color: #111;">
+        </div>
+
+        <div class="presence-code-box"
+            style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 12px 20px; margin-bottom: 22px;">
+            <div>
+                <div style="font-size: 13px; font-weight: 600; color: #1e293b;">Kode Presensi 4 Digit</div>
+                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Bagikan kode ini kepada peserta untuk
+                    mengisi presensi hadir.</div>
+            </div>
+            <div
+                style="display: flex; align-items: center; gap: 12px; background: #fff; border: 1.5px solid #2FB162; padding: 6px 14px; border-radius: 10px;">
+                <strong id="kode-presensi-mod"
+                    style="font-family: 'Roboto Mono', monospace; font-size: 22px; letter-spacing: 4px; color: #111;">
                     <?= e($rapat['kode_presensi']) ?>
                 </strong>
                 <button type="button" class="btn-copy-detail" data-copy-target="kode-presensi-mod"
-                    style="padding: 4px 10px; font-size: 12px; font-weight: 500; border: 1px solid #333; border-radius: 6px; background: #fff; cursor: pointer;">
+                    style="padding: 5px 12px; font-size: 12px; font-weight: 500; border: 1px solid #333; border-radius: 6px; background: #fff; cursor: pointer;">
                     Salin
                 </button>
             </div>
@@ -168,7 +183,8 @@ include __DIR__ . '/../includes/header.php';
             <div class="presence-banner-text" style="color: #92400e;">
                 <span>
                     <strong>Masa Koreksi (Overwrite) Aktif.</strong> Kode presensi 4 digit sudah disembunyikan.
-                    Kamu memiliki waktu hingga pukul <strong><?= date('H:i', $batasOverwriteTs) ?></strong> (1 jam setelah rapat) untuk mengoreksi status peserta yang keliru.
+                    Kamu memiliki waktu hingga pukul <strong><?= date('H:i', $batasOverwriteTs) ?></strong> (1 jam
+                    setelah rapat) untuk mengoreksi status peserta yang keliru.
                 </span>
             </div>
         </div>
@@ -177,7 +193,8 @@ include __DIR__ . '/../includes/header.php';
         <div class="presence-banner" style="background: #f5f5f5; border-color: #888;">
             <div class="presence-banner-text" style="color: #333;">
                 <span>
-                    <strong>Presensi Terkunci Permanen.</strong> Rapat dan batas waktu 1 jam koreksi telah berakhir. Data kehadiran tidak dapat diubah lagi.
+                    <strong>Presensi Terkunci Permanen.</strong> Rapat dan batas waktu 1 jam koreksi telah berakhir.
+                    Data kehadiran tidak dapat diubah lagi.
                 </span>
             </div>
         </div>
@@ -211,38 +228,38 @@ include __DIR__ . '/../includes/header.php';
                             ? date('H:i', strtotime($peserta['attended_at']))
                             : '–';
                     ?>
-                    <tr data-peserta-id="<?= $peserta['id_peserta'] ?>"
-                        data-name="<?= e($peserta['nama']) ?>"
-                        data-email="<?= e($peserta['email']) ?>"
-                        data-status="<?= e($statusKode) ?>"
+                    <tr data-peserta-id="<?= $peserta['id_peserta'] ?>" data-name="<?= e($peserta['nama']) ?>"
+                        data-email="<?= e($peserta['email']) ?>" data-status="<?= e($statusKode) ?>"
                         data-alasan="<?= e($peserta['alasan_izin'] ?? '') ?>">
                         <td><?= e($peserta['nama']) ?></td>
                         <td class="email"><?= e($peserta['email']) ?></td>
                         <td>
                             <?php if ($statusKode === 'hadir'): ?>
-                                <span class="st-hadir">Hadir</span>
+                            <span class="st-hadir">Hadir</span>
                             <?php elseif ($statusKode === 'izin'): ?>
-                                <span class="st-izin">Izin</span>
-                                <?php if (!empty($peserta['alasan_izin'])): ?>
-                                    <div style="font-size: 11px; color: #555; margin-top: 2px;">Alasan: <?= e($peserta['alasan_izin']) ?></div>
-                                <?php endif; ?>
+                            <span class="st-izin">Izin</span>
+                            <?php if (!empty($peserta['alasan_izin'])): ?>
+                            <div style="font-size: 11px; color: #555; margin-top: 2px;">Alasan:
+                                <?= e($peserta['alasan_izin']) ?></div>
+                            <?php endif; ?>
                             <?php elseif ($statusKode === 'sakit'): ?>
-                                <span class="st-izin" style="background: #ffedd5; color: #9a3412;">Sakit</span>
-                                <?php if (!empty($peserta['alasan_izin'])): ?>
-                                    <div style="font-size: 11px; color: #555; margin-top: 2px;">Ket: <?= e($peserta['alasan_izin']) ?></div>
-                                <?php endif; ?>
+                            <span class="st-izin" style="background: #ffedd5; color: #9a3412;">Sakit</span>
+                            <?php if (!empty($peserta['alasan_izin'])): ?>
+                            <div style="font-size: 11px; color: #555; margin-top: 2px;">Ket:
+                                <?= e($peserta['alasan_izin']) ?></div>
+                            <?php endif; ?>
                             <?php else: ?>
-                                <span style="color: #888; font-size: 11px;">Belum diisi</span>
+                            <span style="color: #888; font-size: 11px;">Belum diisi</span>
                             <?php endif; ?>
                         </td>
                         <td class="col-center col-time"><?= $waktuTampil ?></td>
                         <td class="col-right">
                             <?php if ($bisaOverwrite): ?>
-                                <button type="button" class="btn-koreksi">Koreksi</button>
+                            <button type="button" class="btn-koreksi">Koreksi</button>
                             <?php elseif ($fase === 'terkunci'): ?>
-                                <span style="color: #888; font-size: 11px;">Terkunci</span>
+                            <span style="color: #888; font-size: 11px;">Terkunci</span>
                             <?php else: ?>
-                                <span style="color: #888; font-size: 11px;">–</span>
+                            <span style="color: #888; font-size: 11px;">–</span>
                             <?php endif; ?>
                         </td>
                     </tr>
@@ -289,7 +306,8 @@ include __DIR__ . '/../includes/header.php';
                 <label class="pm-radio"><input type="radio" name="status" value="sakit"> Sakit</label>
 
                 <div id="koreksi-alasan-wrap" style="margin-top: 10px; display: none;">
-                    <label for="koreksi-alasan-input" style="display: block; font-size: 12px; font-weight: 500; margin-bottom: 4px;">
+                    <label for="koreksi-alasan-input"
+                        style="display: block; font-size: 12px; font-weight: 500; margin-bottom: 4px;">
                         Keterangan Izin / Sakit:
                     </label>
                     <input type="text" id="koreksi-alasan-input" name="alasan_izin"
@@ -308,14 +326,14 @@ include __DIR__ . '/../includes/header.php';
 </div>
 
 <script>
-(function () {
+(function() {
     const modal = document.getElementById('modal-koreksi');
     if (!modal) return;
 
-    const alasanWrap  = document.getElementById('koreksi-alasan-wrap');
+    const alasanWrap = document.getElementById('koreksi-alasan-wrap');
     const alasanInput = document.getElementById('koreksi-alasan-input');
     const currentPill = document.getElementById('koreksi-current');
-    const radios      = modal.querySelectorAll('input[name="status"]');
+    const radios = modal.querySelectorAll('input[name="status"]');
 
     function toggleAlasanField() {
         const checked = modal.querySelector('input[name="status"]:checked');
@@ -329,20 +347,27 @@ include __DIR__ . '/../includes/header.php';
     radios.forEach(r => r.addEventListener('change', toggleAlasanField));
 
     document.querySelectorAll('.btn-koreksi').forEach(btn => {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', function() {
             const tr = this.closest('tr');
             if (!tr) return;
             const status = tr.dataset.status || 'belum';
             const alasan = tr.dataset.alasan || '';
 
             document.getElementById('koreksi-id-peserta').value = tr.dataset.pesertaId;
-            document.getElementById('koreksi-name').textContent  = tr.dataset.name;
+            document.getElementById('koreksi-name').textContent = tr.dataset.name;
             document.getElementById('koreksi-email').textContent = tr.dataset.email;
 
-            const labelMap = { hadir: 'Hadir', izin: 'Izin', sakit: 'Sakit', belum: 'Belum diisi' };
+            const labelMap = {
+                hadir: 'Hadir',
+                izin: 'Izin',
+                sakit: 'Sakit',
+                belum: 'Belum diisi'
+            };
             currentPill.textContent = labelMap[status] || status;
 
-            radios.forEach(r => { r.checked = (r.value === status); });
+            radios.forEach(r => {
+                r.checked = (r.value === status);
+            });
             if (alasanInput) alasanInput.value = alasan;
             toggleAlasanField();
 

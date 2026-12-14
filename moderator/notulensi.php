@@ -74,7 +74,7 @@ include __DIR__ . '/../includes/header.php';
     <a href="<?= base_url('moderator/detail-rapat.php?id=' . $rapat['id_rapat']) ?>" class="tab">Info &amp; agenda</a>
     <a href="<?= base_url('moderator/presensi.php?id=' . $rapat['id_rapat']) ?>" class="tab">Presensi</a>
     <a href="<?= base_url('moderator/notulensi.php?id=' . $rapat['id_rapat']) ?>" class="tab active">Notulensi</a>
-    <a href="<?= base_url('moderator/rekap-kehadiran.php?id=' . $rapat['id_rapat']) ?>" class="tab">Rekap Kehadiran</a>
+    <!-- <a href="<?= base_url('moderator/rekap-kehadiran.php?id=' . $rapat['id_rapat']) ?>" class="tab">Rekap Kehadiran</a> -->
 </nav>
 
 <div class="tab-card">
@@ -195,8 +195,7 @@ include __DIR__ . '/../includes/header.php';
 
             <?php if (empty($kandidatNotulis)): ?>
             <p class="pick-empty-desc">
-                Belum ada peserta yang bergabung ke rapat ini. Kamu dapat merangkap sebagai notulis sementara agar
-                jalannya rapat tetap tercatat.
+                Belum ada peserta yang bergabung ke rapat ini. Kamu dapat merangkap sebagai notulis pada rapat ini.
             </p>
             <form method="POST" action="<?= base_url('proses/notulensi.php') ?>" class="pick-empty-actions">
                 <input type="hidden" name="aksi" value="tunjuk_sendiri">
