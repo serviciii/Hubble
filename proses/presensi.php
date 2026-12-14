@@ -40,17 +40,14 @@ if ($aksi === 'koreksi') {
         redirect('moderator/presensi.php?id=' . $idRapat);
     }
 
-    $stmtPeserta = $pdo->prepare("SELECT id_peserta FROM peserta_rapat WHERE id_rapat = ? AND id_peserta = ? AND role != 'Moderator' LIMIT 1");
-    $stmtPeserta->execute([$idRapat, $idPeserta]);
+    $stmtPeserta = $pdo->prepare("SELECT id_peserta FROM peserta_rapat WHERE id_rapat = ? AND id_peserta = ? AND role != 'Moderator' AND id_user != ? LIMIT 1");
+    $stmtPeserta->execute([$idRapat, $idPeserta, $rapat['dibuat_oleh']]);
 
     if ($stmtPeserta->fetch()) {
         $stmtLama = $pdo->prepare('SELECT * FROM presensi WHERE id_peserta = ? LIMIT 1');
         $stmtLama->execute([$idPeserta]);
         $lama     = $stmtLama->fetch();
         $sekarang = date('Y-m-d H:i:s');
-
-        // Pertahankan waktu presensi awal jika sudah ada, atau catat waktu saat ini
-        $attendedAt = ($lama && !empty($lama['attended_at'])) ? $lama['attended_at'] : $sekarang;
 
         if ($status === 'hadir') {
             $ketepatan = ($lama && !empty($lama['status_ketepatan'])) ? $lama['status_ketepatan'] : 'tepat_waktu';
@@ -62,16 +59,16 @@ if ($aksi === 'koreksi') {
                         status_ketepatan = ?, overridden_at = ?, overridden_by_user_id = ?
                     WHERE id_peserta = ?
                 ");
-                $stmtUpd->execute([$attendedAt, $ketepatan, $sekarang, $userLogin['id_user'], $idPeserta]);
+                $stmtUpd->execute([$sekarang, $ketepatan, $sekarang, $userLogin['id_user'], $idPeserta]);
             } else {
                 $stmtIns = $pdo->prepare("
                     INSERT INTO presensi (id_peserta, status, alasan_izin, attended_at, status_ketepatan, overridden_at, overridden_by_user_id)
                     VALUES (?, 'hadir', NULL, ?, ?, ?, ?)
                 ");
-                $stmtIns->execute([$idPeserta, $attendedAt, $ketepatan, $sekarang, $userLogin['id_user']]);
+                $stmtIns->execute([$idPeserta, $sekarang, $ketepatan, $sekarang, $userLogin['id_user']]);
             }
         } else {
-            // Status 'izin' atau 'sakit' — tetap catat waktu presensi (attended_at)
+            // Status 'izin' atau 'sakit' — perbarui waktu presensi ke waktu koreksi saat ini
             if ($keterangan !== '') {
                 $alasanFinal = $keterangan;
             } elseif ($lama && !empty($lama['alasan_izin'])) {
@@ -87,13 +84,13 @@ if ($aksi === 'koreksi') {
                         status_ketepatan = NULL, overridden_at = ?, overridden_by_user_id = ?
                     WHERE id_peserta = ?
                 ");
-                $stmtUpd->execute([$status, $alasanFinal, $attendedAt, $sekarang, $userLogin['id_user'], $idPeserta]);
+                $stmtUpd->execute([$status, $alasanFinal, $sekarang, $sekarang, $userLogin['id_user'], $idPeserta]);
             } else {
                 $stmtIns = $pdo->prepare("
                     INSERT INTO presensi (id_peserta, status, alasan_izin, attended_at, status_ketepatan, overridden_at, overridden_by_user_id)
                     VALUES (?, ?, ?, ?, NULL, ?, ?)
                 ");
-                $stmtIns->execute([$idPeserta, $status, $alasanFinal, $attendedAt, $sekarang, $userLogin['id_user']]);
+                $stmtIns->execute([$idPeserta, $status, $alasanFinal, $sekarang, $sekarang, $userLogin['id_user']]);
             }
         }
 
