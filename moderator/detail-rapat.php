@@ -31,9 +31,14 @@ $pesertaList = $stmtPeserta->fetchAll();
 
 $moderatorNama = $userLogin['nama'];
 $notulisNama   = 'Belum ditunjuk';
+$jumlahPeserta = 0;
 foreach ($pesertaList as $p) {
-    if ($p['role'] === 'Moderator') $moderatorNama = $p['nama'];
-    if ($p['role'] === 'Notulis') $notulisNama = $p['nama'];
+    if ($p['role'] === 'Notulis') {
+        $notulisNama = $p['nama'];
+    }
+    if ((int) $p['id_user'] !== (int) $rapat['dibuat_oleh']) {
+        $jumlahPeserta++;
+    }
 }
 
 $suksesMsg  = getFlash('sukses');
@@ -120,7 +125,7 @@ include __DIR__ . '/../includes/header.php';
       Lokasi: <?= e($rapat['lokasi'] ?: '-') ?><br>
       Moderator: <?= e($moderatorNama) ?><br>
       Notulis: <?= e($notulisNama) ?><br>
-      Peserta: <?= count($pesertaList) ?>
+      Peserta: <?= $jumlahPeserta ?>
     </aside>
   </div>
 </div>

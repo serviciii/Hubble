@@ -36,20 +36,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['kode'])) {
         redirect('dashboard.php');
     }
 
+    // Jika pengguna adalah moderator (pembuat rapat), langsung arahkan ke halaman moderator
+    if ((int) $rapat['dibuat_oleh'] === (int) $userLogin['id_user']) {
+        redirect('moderator/detail-rapat.php?id=' . $rapat['id_rapat']);
+    }
+
     // Cek apakah sudah terdaftar
     $stmtCek = $pdo->prepare('SELECT * FROM peserta_rapat WHERE id_rapat = ? AND id_user = ? LIMIT 1');
     $stmtCek->execute([$rapat['id_rapat'], $userLogin['id_user']]);
     $terdaftar = $stmtCek->fetch();
 
     if ($terdaftar) {
-        if ($terdaftar['role'] === 'Moderator') {
-            redirect('moderator/detail-rapat.php?id=' . $rapat['id_rapat']);
-        }
         redirect('peserta/detail-rapat.php?id=' . $rapat['id_rapat']);
     }
 
     // Jika rapat memakai passcode, buka modal join di dashboard untuk input passcode
-    if (!empty($rapat['passcode_hash'])) {
+    if (isset($rapat['passcode']) && $rapat['passcode'] !== '') {
         setFlash('open_join_kode', $rapat['kode_rapat']);
         redirect('dashboard.php');
     }
@@ -65,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['kode'])) {
 // 2. Jika dikirim lewat form modal Join Rapat di Dashboard
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $inputMentah = trim($_POST['kode'] ?? '');
-    $passcode    = (string) ($_POST['passcode'] ?? '');
+    $passcode    = trim((string) ($_POST['passcode'] ?? ''));
 
     if ($inputMentah === '') {
         setFlash('join_gagal', 'Kode atau link rapat wajib diisi.');
@@ -84,22 +86,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('dashboard.php');
     }
 
+    // Jika pengguna adalah moderator (pembuat rapat), arahkan ke halaman moderator
+    if ((int) $rapat['dibuat_oleh'] === (int) $userLogin['id_user']) {
+        setFlash('join_berhasil_url', base_url('moderator/detail-rapat.php?id=' . $rapat['id_rapat']));
+        redirect('dashboard.php');
+    }
+
     $stmtCek = $pdo->prepare('SELECT * FROM peserta_rapat WHERE id_rapat = ? AND id_user = ? LIMIT 1');
     $stmtCek->execute([$rapat['id_rapat'], $userLogin['id_user']]);
     $terdaftar = $stmtCek->fetch();
 
     if ($terdaftar) {
-        $tujuan = $terdaftar['role'] === 'Moderator'
-            ? base_url('moderator/detail-rapat.php?id=' . $rapat['id_rapat'])
-            : base_url('peserta/detail-rapat.php?id=' . $rapat['id_rapat']);
-
-        setFlash('join_berhasil_url', $tujuan);
+        setFlash('join_berhasil_url', base_url('peserta/detail-rapat.php?id=' . $rapat['id_rapat']));
         redirect('dashboard.php');
     }
 
     // Cek passcode jika rapat dilindungi passcode
-    if (!empty($rapat['passcode_hash'])) {
-        if ($passcode === '' || !password_verify($passcode, $rapat['passcode_hash'])) {
+    if (isset($rapat['passcode']) && $rapat['passcode'] !== '') {
+        if ($passcode === '' || !hash_equals((string) $rapat['passcode'], $passcode)) {
             setOld(['kode' => $inputMentah]);
             setFlash('join_gagal', 'Passcode yang kamu masukkan tidak sesuai.');
             redirect('dashboard.php');

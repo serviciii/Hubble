@@ -60,7 +60,7 @@ docker compose up -d --build
 Setelah proses di atas selesai, masukkan struktur tabel database ke dalam Docker:
 1. Buka browser dan akses **phpMyAdmin** di: `http://localhost:8081`
    *(Jika diminta login, masukkan Username: `root` dan Password: `root`)*.
-2. Klik nama database **`hubble_db`** (atau **`hubble`**, sesuai yang tertera di panel sebelah kiri).
+2. Klik nama database **`hubble`** di panel sebelah kiri.
 3. Klik tab **Import** di bagian atas.
 4. Klik **Choose File**, pilih file `hubble.sql` yang ada di dalam folder project ini, lalu klik tombol **Import** (atau **Go**) di bagian bawah.
 
@@ -84,8 +84,10 @@ Jika kamu lebih memilih menggunakan Laragon atau XAMPP:
 2. Buat database baru bernama `hubble` di phpMyAdmin (`http://localhost/phpmyadmin`), lalu import file `hubble.sql`.
 3. Buka file `config/database.php` dan sesuaikan pengaturan koneksinya menjadi lokal:
    ```php
-   $dbHost = 'localhost';$dbName = 'hubble';
-   $dbUser = 'root';$dbPass = '';
+   $dbHost = 'localhost';
+   $dbName = 'hubble';
+   $dbUser = 'root';
+   $dbPass = '';
    ```
 4. Buka di browser: `http://localhost/hubble/` (atau `http://hubble.test/` jika memakai virtual host Laragon).
 

@@ -40,7 +40,7 @@ if ($aksi === 'koreksi') {
         redirect('moderator/presensi.php?id=' . $idRapat);
     }
 
-    $stmtPeserta = $pdo->prepare("SELECT id_peserta FROM peserta_rapat WHERE id_rapat = ? AND id_peserta = ? AND role != 'Moderator' AND id_user != ? LIMIT 1");
+    $stmtPeserta = $pdo->prepare("SELECT id_peserta FROM peserta_rapat WHERE id_rapat = ? AND id_peserta = ? AND id_user != ? LIMIT 1");
     $stmtPeserta->execute([$idRapat, $idPeserta, $rapat['dibuat_oleh']]);
 
     if ($stmtPeserta->fetch()) {
@@ -120,8 +120,12 @@ if ($aksi === 'simpan_peserta') {
         redirect('dashboard.php');
     }
 
+    if ((int) $rapat['dibuat_oleh'] === (int) $userLogin['id_user']) {
+        redirect('moderator/presensi.php?id=' . $idRapat);
+    }
+
     // Jika rapat lama belum punya kode_presensi, buatkan otomatis 4 digit
-    if (empty($rapat['kode_presensi'])) {
+    if ($rapat['kode_presensi'] === null || $rapat['kode_presensi'] === '') {
         $kodeAuto = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
         $pdo->prepare('UPDATE rapat SET kode_presensi = ? WHERE id_rapat = ?')->execute([$kodeAuto, $idRapat]);
         $rapat['kode_presensi'] = $kodeAuto;

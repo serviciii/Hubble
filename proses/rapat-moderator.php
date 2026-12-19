@@ -80,16 +80,15 @@ if ($aksi === 'buat') {
     $kodePresensi = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
 
     $passcodePlain = $passcode !== '' ? $passcode : null;
-    $passcodeHash  = $passcode !== '' ? password_hash($passcode, PASSWORD_DEFAULT) : null;
 
     $pdo->beginTransaction();
     try {
         $stmtIns = $pdo->prepare("
             INSERT INTO rapat (
                 dibuat_oleh, judul, tanggal, waktu_mulai, waktu_selesai,
-                lokasi, link_meeting, passcode_hash, passcode, agenda,
-                berulang, pola_berulang, kode_rapat, status, presensi_dibuka, kode_presensi
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'terjadwal', 0, ?)
+                lokasi, link_meeting, passcode, agenda,
+                pola_berulang, kode_rapat, status, kode_presensi
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'terjadwal', ?)
         ");
         $stmtIns->execute([
             $userLogin['id_user'],
@@ -99,10 +98,8 @@ if ($aksi === 'buat') {
             $waktuSelesai,
             $lokasi !== '' ? $lokasi : null,
             $linkMeeting !== '' ? $linkMeeting : null,
-            $passcodeHash,
             $passcodePlain,
             $agenda !== '' ? $agenda : null,
-            $berulang,
             $polaBerulang,
             $kodeRapat,
             $kodePresensi,
@@ -146,44 +143,62 @@ if ($aksi === 'edit') {
     $berulang     = ($_POST['berulang'] ?? '0') === '1' ? 1 : 0;
     $polaBerulang = $berulang === 1 ? trim($_POST['pola_berulang'] ?? '') : null;
 
+    $oldInput = [
+        'judul'         => $judul,
+        'tanggal'       => $tanggal,
+        'lokasi'        => $lokasi,
+        'waktu_mulai'   => $waktuMulai,
+        'waktu_selesai' => $waktuSelesai,
+        'link_meeting'  => $linkMeeting,
+        'agenda'        => $agenda,
+        'berulang'      => (string) $berulang,
+        'pola_berulang' => (string) $polaBerulang,
+    ];
+
     if ($judul === '' || $tanggal === '' || $waktuMulai === '' || $waktuSelesai === '') {
         setFlash('error', 'Judul, tanggal, waktu mulai, dan waktu selesai wajib diisi.');
+        setOld($oldInput);
         redirect('moderator/edit-rapat.php?id=' . $idRapat);
     }
 
-    $hariIni     = date('Y-m-d');
-    $jamSekarang = date('H:i');
+    $hariIni       = date('Y-m-d');
+    $jamSekarang   = date('H:i');
+    $jadwalBerubah = ($tanggal !== $rapat['tanggal'])
+        || (substr($waktuMulai, 0, 5) !== substr($rapat['waktu_mulai'], 0, 5));
 
-    if ($tanggal < $hariIni) {
-        setFlash('error', 'Tanggal rapat tidak boleh di masa lalu.');
-        redirect('moderator/edit-rapat.php?id=' . $idRapat);
-    }
+    if ($jadwalBerubah) {
+        if ($tanggal < $hariIni) {
+            setFlash('error', 'Tanggal rapat tidak boleh di masa lalu.');
+            setOld($oldInput);
+            redirect('moderator/edit-rapat.php?id=' . $idRapat);
+        }
 
-    if ($tanggal === $hariIni && $waktuMulai < $jamSekarang) {
-        setFlash('error', 'Waktu mulai rapat sudah terlewat untuk hari ini.');
-        redirect('moderator/edit-rapat.php?id=' . $idRapat);
+        if ($tanggal === $hariIni && $waktuMulai < $jamSekarang) {
+            setFlash('error', 'Waktu mulai rapat sudah terlewat untuk hari ini.');
+            setOld($oldInput);
+            redirect('moderator/edit-rapat.php?id=' . $idRapat);
+        }
     }
 
     if ($waktuSelesai <= $waktuMulai) {
         setFlash('error', 'Waktu selesai harus lebih akhir dari waktu mulai.');
+        setOld($oldInput);
         redirect('moderator/edit-rapat.php?id=' . $idRapat);
     }
 
     if ($berulang === 1 && !in_array($polaBerulang, ['harian', 'mingguan', 'bulanan'], true)) {
         setFlash('error', 'Pilih pola berulang (Harian, Mingguan, atau Bulanan).');
+        setOld($oldInput);
         redirect('moderator/edit-rapat.php?id=' . $idRapat);
     }
 
     $passcodePlain = $passcode !== '' ? $passcode : ($rapat['passcode'] ?? null);
-    $passcodeHash  = $passcode !== ''
-        ? password_hash($passcode, PASSWORD_DEFAULT)
-        : $rapat['passcode_hash'];
 
     $stmtUpd = $pdo->prepare("
         UPDATE rapat SET
             judul = ?, tanggal = ?, waktu_mulai = ?, waktu_selesai = ?,
-            lokasi = ?, link_meeting = ?, passcode_hash = ?, passcode = ?, agenda = ?,
-            berulang = ?, pola_berulang = ?
+            lokasi = ?, link_meeting = ?, passcode = ?, agenda = ?,
+            pola_berulang = ?
         WHERE id_rapat = ?
     ");
     $stmtUpd->execute([
@@ -193,10 +208,8 @@ if ($aksi === 'edit') {
         $waktuSelesai,
         $lokasi !== '' ? $lokasi : null,
         $linkMeeting !== '' ? $linkMeeting : null,
-        $passcodeHash,
         $passcodePlain,
         $agenda !== '' ? $agenda : null,
-        $berulang,
         $polaBerulang,
         $idRapat,
     ]);

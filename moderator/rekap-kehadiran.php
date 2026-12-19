@@ -24,10 +24,10 @@ $stmtPeserta = $pdo->prepare("
     FROM peserta_rapat pr
     JOIN users u ON u.id_user = pr.id_user
     LEFT JOIN presensi p ON p.id_peserta = pr.id_peserta
-    WHERE pr.id_rapat = ? AND pr.role != 'Moderator'
+    WHERE pr.id_rapat = ? AND pr.id_user != ?
     ORDER BY pr.id_peserta ASC
 ");
-$stmtPeserta->execute([$rapat['id_rapat']]);
+$stmtPeserta->execute([$rapat['id_rapat'], $rapat['dibuat_oleh']]);
 $pesertaList = $stmtPeserta->fetchAll();
 
 $adaDataPresensi = false;
