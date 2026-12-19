@@ -30,7 +30,7 @@ if (!$keanggotaan) {
 }
 
 // Moderator pembuat rapat tidak boleh keluar (harus lewat menu Batalkan Rapat)
-if ($keanggotaan['role'] === 'Moderator' || (int) $keanggotaan['dibuat_oleh'] === (int) $userLogin['id_user']) {
+if ((int) $keanggotaan['dibuat_oleh'] === (int) $userLogin['id_user']) {
     setFlash('error', 'Moderator tidak dapat keluar dari rapat yang dibuat sendiri.');
     redirect('moderator/detail-rapat.php?id=' . $idRapat);
 }

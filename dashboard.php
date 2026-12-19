@@ -21,16 +21,8 @@ $rapatList = $stmt->fetchAll();
 
 $totalRapat = count($rapatList);
 
-// Hitung total status izin milik pengguna ini
-$stmtIzin = $pdo->prepare("
-    SELECT COUNT(*)
-    FROM presensi p
-    JOIN peserta_rapat pr ON pr.id_peserta = p.id_peserta
-    WHERE pr.id_user = ? AND p.status = 'izin'
-");
-$stmtIzin->execute([$userLogin['id_user']]);
-$totalIzin = (int) $stmtIzin->fetchColumn();
-
+$suksesMessage   = getFlash('sukses');
+$errorMessage    = getFlash('error');
 $infoMessage     = getFlash('info');
 $joinBerhasilUrl = getFlash('join_berhasil_url');
 $joinGagalPesan  = getFlash('join_gagal');
@@ -56,6 +48,18 @@ include __DIR__ . '/includes/header.php';
             Rapat</button>
     </div>
 </div>
+
+<?php if ($suksesMessage): ?>
+<div class="alert-success" style="max-width: 100%;"><?= e($suksesMessage) ?></div>
+<?php endif; ?>
+
+<?php if ($infoMessage): ?>
+<div class="alert-error" style="max-width: 100%; background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe;"><?= e($infoMessage) ?></div>
+<?php endif; ?>
+
+<?php if ($errorMessage): ?>
+<div class="alert-error" style="max-width: 100%;"><?= e($errorMessage) ?></div>
+<?php endif; ?>
 
 <?php if (!$isRapatSaya): ?>
     <!-- Kartu statistik -->

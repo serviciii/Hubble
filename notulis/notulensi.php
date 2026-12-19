@@ -30,7 +30,7 @@ if (!$rapat) {
     redirect('dashboard.php');
 }
 
-if ($rapat['role'] === 'Moderator') {
+if ((int) $rapat['dibuat_oleh'] === (int) $userLogin['id_user']) {
     redirect('moderator/notulensi.php?id=' . $rapat['id_rapat']);
 }
 if ($rapat['role'] !== 'Notulis') {
@@ -62,7 +62,7 @@ if (!$notulen) {
 }
 
 // Cek apakah draf sudah tersimpan & siap diajukan
-$isiTersimpan   = trim($notulen['isi_notulen'] ?? '');
+$isiTersimpan    = trim(str_replace(["\r\n", "\r"], "\n", $notulen['isi_notulen'] ?? ''));
 $sudahSimpanDraf = ($isiTersimpan !== '');
 
 if ($notulen['status'] === 'revision_requested') {

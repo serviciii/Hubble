@@ -49,20 +49,30 @@ $notulen = $stmtNotulen->fetch() ?: null;
 if ($isModerator) {
     // 1. Moderator merangkap sebagai notulis saat belum ada peserta
     if ($aksi === 'tunjuk_sendiri') {
-        $pdo->prepare("
-            UPDATE peserta_rapat
-            SET role = CASE WHEN id_user = ? THEN 'Moderator' ELSE 'Anggota' END
-            WHERE id_rapat = ? AND role = 'Notulis'
-        ")->execute([$rapat['dibuat_oleh'], $idRapat]);
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare("
+                UPDATE peserta_rapat
+                SET role = 'Anggota'
+                WHERE id_rapat = ? AND role = 'Notulis' AND id_user != ?
+            ")->execute([$idRapat, $rapat['dibuat_oleh']]);
 
-        if ($pesertaSaya) {
-            $pdo->prepare("UPDATE peserta_rapat SET role = 'Notulis' WHERE id_peserta = ?")
-                ->execute([$pesertaSaya['id_peserta']]);
-        } else {
-            $pdo->prepare("INSERT INTO peserta_rapat (id_rapat, id_user, role) VALUES (?, ?, 'Notulis')")
-                ->execute([$idRapat, $userLogin['id_user']]);
+            if ($pesertaSaya) {
+                $pdo->prepare("UPDATE peserta_rapat SET role = 'Notulis' WHERE id_peserta = ?")
+                    ->execute([$pesertaSaya['id_peserta']]);
+            } else {
+                $pdo->prepare("INSERT INTO peserta_rapat (id_rapat, id_user, role) VALUES (?, ?, 'Notulis')")
+                    ->execute([$idRapat, $userLogin['id_user']]);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
         }
 
+        unset($_SESSION['revisi_saved'][$idRapat]);
         setFlash('sukses_tunjuk_nama', $userLogin['nama']);
         redirect('moderator/notulensi.php?id=' . $idRapat);
     }
@@ -75,10 +85,10 @@ if ($isModerator) {
             SELECT pr.id_peserta, pr.role, u.nama
             FROM peserta_rapat pr
             JOIN users u ON u.id_user = pr.id_user
-            WHERE pr.id_peserta = ? AND pr.id_rapat = ?
+            WHERE pr.id_peserta = ? AND pr.id_rapat = ? AND pr.id_user != ?
             LIMIT 1
         ");
-        $stmtTarget->execute([$idPeserta, $idRapat]);
+        $stmtTarget->execute([$idPeserta, $idRapat, $rapat['dibuat_oleh']]);
         $target = $stmtTarget->fetch();
 
         if (!$target) {
@@ -90,14 +100,29 @@ if ($isModerator) {
             redirect('moderator/notulensi.php?id=' . $idRapat);
         }
 
-        $pdo->prepare("
-            UPDATE peserta_rapat
-            SET role = CASE WHEN id_user = ? THEN 'Moderator' ELSE 'Anggota' END
-            WHERE id_rapat = ? AND role = 'Notulis'
-        ")->execute([$rapat['dibuat_oleh'], $idRapat]);
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare("
+                UPDATE peserta_rapat
+                SET role = 'Anggota'
+                WHERE id_rapat = ? AND role = 'Notulis' AND id_user != ?
+            ")->execute([$idRapat, $rapat['dibuat_oleh']]);
 
-        $pdo->prepare("UPDATE peserta_rapat SET role = 'Notulis' WHERE id_peserta = ?")
-            ->execute([$target['id_peserta']]);
+            // Hapus baris milik moderator jika sebelumnya merangkap Notulis
+            // (kepemilikan moderator sudah ditandai lewat rapat.dibuat_oleh)
+            $pdo->prepare("DELETE FROM peserta_rapat WHERE id_rapat = ? AND id_user = ?")
+                ->execute([$idRapat, $rapat['dibuat_oleh']]);
+
+            $pdo->prepare("UPDATE peserta_rapat SET role = 'Notulis' WHERE id_peserta = ?")
+                ->execute([$target['id_peserta']]);
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
 
         unset($_SESSION['revisi_saved'][$idRapat]);
         setFlash('sukses_tunjuk_nama', $target['nama']);
@@ -106,14 +131,15 @@ if ($isModerator) {
 
     // 3. Moderator menyimpan draf saat merangkap sebagai notulis
     if ($aksi === 'simpan_draft' && $isNotulis) {
-        $isiNotulen = trim($_POST['isi_notulen'] ?? '');
+        $isiNotulen = trim(str_replace(["\r\n", "\r"], "\n", $_POST['isi_notulen'] ?? ''));
+        $penulisId  = $pesertaSaya['id_peserta'] ?? null;
 
         if ($notulen) {
             $pdo->prepare("UPDATE notulen SET isi_notulen = ?, status = 'draft' WHERE id_rapat = ?")
                 ->execute([$isiNotulen, $idRapat]);
         } else {
-            $pdo->prepare("INSERT INTO notulen (id_rapat, isi_notulen, status) VALUES (?, ?, 'draft')")
-                ->execute([$idRapat, $isiNotulen]);
+            $pdo->prepare("INSERT INTO notulen (id_rapat, id_penulis_peserta, isi_notulen, status) VALUES (?, ?, ?, 'draft')")
+                ->execute([$idRapat, $penulisId, $isiNotulen]);
         }
 
         setFlash('sukses_draft', 'Draft notulensi berhasil disimpan.');
@@ -122,22 +148,36 @@ if ($isModerator) {
 
     // 4. Moderator memfinalisasi / mempublikasikan notulensi
     if ($aksi === 'publikasi') {
+        $sekarang   = date('Y-m-d H:i:s');
+        $reviewerId = (int) $userLogin['id_user'];
+        $penulisId  = ($isNotulis && $pesertaSaya) ? $pesertaSaya['id_peserta'] : null;
+
         if (isset($_POST['isi_notulen'])) {
-            $isiNotulen = trim($_POST['isi_notulen']);
+            $isiNotulen = trim(str_replace(["\r\n", "\r"], "\n", $_POST['isi_notulen']));
             if ($notulen) {
-                $pdo->prepare("UPDATE notulen SET isi_notulen = ?, status = 'finalized' WHERE id_rapat = ?")
-                    ->execute([$isiNotulen, $idRapat]);
+                $pdo->prepare("
+                    UPDATE notulen
+                    SET isi_notulen = ?, status = 'finalized', finalized_at = ?, reviewed_by_user_id = ?, review_note = NULL
+                    WHERE id_rapat = ?
+                ")->execute([$isiNotulen, $sekarang, $reviewerId, $idRapat]);
             } else {
-                $pdo->prepare("INSERT INTO notulen (id_rapat, isi_notulen, status) VALUES (?, ?, 'finalized')")
-                    ->execute([$idRapat, $isiNotulen]);
+                $pdo->prepare("
+                    INSERT INTO notulen (id_rapat, id_penulis_peserta, isi_notulen, status, finalized_at, reviewed_by_user_id, review_note)
+                    VALUES (?, ?, ?, 'finalized', ?, ?, NULL)
+                ")->execute([$idRapat, $penulisId, $isiNotulen, $sekarang, $reviewerId]);
             }
         } else {
             if ($notulen) {
-                $pdo->prepare("UPDATE notulen SET status = 'finalized' WHERE id_rapat = ?")
-                    ->execute([$idRapat]);
+                $pdo->prepare("
+                    UPDATE notulen
+                    SET status = 'finalized', finalized_at = ?, reviewed_by_user_id = ?, review_note = NULL
+                    WHERE id_rapat = ?
+                ")->execute([$sekarang, $reviewerId, $idRapat]);
             } else {
-                $pdo->prepare("INSERT INTO notulen (id_rapat, isi_notulen, status) VALUES (?, '', 'finalized')")
-                    ->execute([$idRapat]);
+                $pdo->prepare("
+                    INSERT INTO notulen (id_rapat, id_penulis_peserta, isi_notulen, status, finalized_at, reviewed_by_user_id, review_note)
+                    VALUES (?, ?, '', 'finalized', ?, ?, NULL)
+                ")->execute([$idRapat, $penulisId, $sekarang, $reviewerId]);
             }
         }
 
@@ -147,14 +187,20 @@ if ($isModerator) {
 
     // 5. Moderator meminta revisi kepada peserta notulis
     if ($aksi === 'revisi') {
-        $reviewNote = trim($_POST['review_note'] ?? '');
+        $reviewNote = trim(str_replace(["\r\n", "\r"], "\n", $_POST['review_note'] ?? ''));
+        $reviewerId = (int) $userLogin['id_user'];
 
         if ($notulen) {
-            $pdo->prepare("UPDATE notulen SET status = 'revision_requested', review_note = ? WHERE id_rapat = ?")
-                ->execute([$reviewNote, $idRapat]);
+            $pdo->prepare("
+                UPDATE notulen
+                SET status = 'revision_requested', finalized_at = NULL, reviewed_by_user_id = ?, review_note = ?
+                WHERE id_rapat = ?
+            ")->execute([$reviewerId, $reviewNote, $idRapat]);
         } else {
-            $pdo->prepare("INSERT INTO notulen (id_rapat, isi_notulen, status, review_note) VALUES (?, '', 'revision_requested', ?)")
-                ->execute([$idRapat, $reviewNote]);
+            $pdo->prepare("
+                INSERT INTO notulen (id_rapat, isi_notulen, status, reviewed_by_user_id, review_note)
+                VALUES (?, '', 'revision_requested', ?, ?)
+            ")->execute([$idRapat, $reviewerId, $reviewNote]);
         }
 
         unset($_SESSION['revisi_saved'][$idRapat]);
@@ -170,7 +216,7 @@ if ($isModerator) {
 if ($isNotulis) {
     // 1. Simpan draf notulensi (bisa diedit berkali-kali sebelum diajukan)
     if ($aksi === 'simpan_draf' || $aksi === 'simpan_draft' || $aksi === 'draft') {
-        $isiNotulen = trim($_POST['isi_notulen'] ?? '');
+        $isiNotulen = trim(str_replace(["\r\n", "\r"], "\n", $_POST['isi_notulen'] ?? ''));
 
         if ($isiNotulen === '') {
             setFlash('error', 'Isi draf notulensi tidak boleh kosong.');
@@ -198,8 +244,8 @@ if ($isNotulis) {
 
     // 2. Ajukan draf notulensi ke moderator (hanya boleh jika draf sudah disimpan & tidak ada editan belum tersimpan)
     if ($aksi === 'ajukan' || $aksi === 'submit') {
-        $isiInput     = trim($_POST['isi_notulen'] ?? '');
-        $isiTersimpan = trim($notulen['isi_notulen'] ?? '');
+        $isiInput     = trim(str_replace(["\r\n", "\r"], "\n", $_POST['isi_notulen'] ?? ''));
+        $isiTersimpan = trim(str_replace(["\r\n", "\r"], "\n", $notulen['isi_notulen'] ?? ''));
 
         if (!$notulen || $isiTersimpan === '') {
             setFlash('error', 'Draf notulensi belum disimpan. Silakan tulis dan klik "Simpan Draf" terlebih dahulu sebelum mengajukan ke moderator.');

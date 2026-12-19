@@ -19,7 +19,7 @@ if (!$rapat) {
 }
 
 // Pastikan kode_presensi 4 digit tersedia (untuk rapat lama yang masih NULL)
-if (empty($rapat['kode_presensi'])) {
+if ($rapat['kode_presensi'] === null || $rapat['kode_presensi'] === '') {
     $kodeAuto = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
     $pdo->prepare('UPDATE rapat SET kode_presensi = ? WHERE id_rapat = ?')->execute([$kodeAuto, $rapat['id_rapat']]);
     $rapat['kode_presensi'] = $kodeAuto;
@@ -43,7 +43,7 @@ if ($now < $waktuMulaiTs) {
 
 // Overwrite aktif mulai jam rapat dimulai sampai 1 jam setelah rapat selesai
 // Di moderator/presensi.php
-$bisaOverwrite = ($now <= $batasOverwriteTs);
+$bisaOverwrite = ($now >= $waktuMulaiTs && $now <= $batasOverwriteTs);
 
 // Ambil daftar peserta (Anggota & Notulis, kecuali moderator/pembuat rapat) + status presensi
 $stmtPeserta = $pdo->prepare("
@@ -52,7 +52,7 @@ $stmtPeserta = $pdo->prepare("
     FROM peserta_rapat pr
     JOIN users u ON u.id_user = pr.id_user
     LEFT JOIN presensi p ON p.id_peserta = pr.id_peserta
-    WHERE pr.id_rapat = ? AND pr.role != 'Moderator' AND pr.id_user != ?
+    WHERE pr.id_rapat = ? AND pr.id_user != ?
     ORDER BY pr.id_peserta ASC
 ");
 $stmtPeserta->execute([$rapat['id_rapat'], $rapat['dibuat_oleh']]);

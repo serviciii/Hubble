@@ -34,7 +34,7 @@ foreach ($semuaPeserta as$p) {
     if ($p['role'] === 'Notulis') {
         $notulis = $p;
     }
-    if ($p['role'] !== 'Moderator' && (int) $p['id_user'] !== (int)$userLogin['id_user']) {
+    if ((int) $p['id_user'] !== (int) $userLogin['id_user']) {
         $kandidatNotulis[] =$p;
     }
 }
@@ -87,7 +87,7 @@ include __DIR__ . '/../includes/header.php';
         <button type="button" class="nt-btn" id="btn-tunjuk"><span class="nt-btn-icon"></span>Tunjuk notulis</button>
     </section>
 
-    <?php elseif ($notulen && in_array($notulen['status'], ['finalized', 'published'], true)): ?>
+    <?php elseif ($notulen && $notulen['status'] === 'finalized'): ?>
     <!-- Keadaan 3: notulen terpublikasi -->
     <section class="nt-published" id="state-published">
         <h2>Notulen</h2>

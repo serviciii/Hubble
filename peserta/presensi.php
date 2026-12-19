@@ -19,16 +19,21 @@ if ($idRapat > 0) {
         SELECT r.*, pr.id_peserta, pr.role
         FROM peserta_rapat pr
         JOIN rapat r ON r.id_rapat = pr.id_rapat
-        WHERE pr.id_user = ? AND pr.role != 'Moderator' AND r.status != 'dibatalkan'
+        WHERE pr.id_user = ? AND r.dibuat_oleh != ? AND r.status != 'dibatalkan'
         ORDER BY pr.id_peserta DESC
         LIMIT 1
     ");
-    $stmt->execute([$userLogin['id_user']]);
+    $stmt->execute([$userLogin['id_user'], $userLogin['id_user']]);
 }
 $rapat = $stmt->fetch();
 
 if (!$rapat) {
     redirect('dashboard.php');
+}
+
+$isModerator = ((int) $rapat['dibuat_oleh'] === (int) $userLogin['id_user']);
+if ($isModerator) {
+    redirect('moderator/presensi.php?id=' . $rapat['id_rapat']);
 }
 
 // Ambil catatan presensi milik peserta ini
@@ -74,7 +79,7 @@ include __DIR__ . '/../includes/header.php';
         <a href="<?= e($rapat['link_meeting'] ?: 'https://meet.google.com/') ?>" target="_blank" rel="noopener"
             class="btn-detail">Buka link meeting</a>
 
-        <?php if ($rapat['role'] !== 'Moderator'): ?>
+        <?php if (!$isModerator): ?>
         <button type="button" class="btn-detail btn-detail-danger" id="btn-buka-keluar-rapat">
             Keluar Rapat
         </button>
@@ -257,7 +262,7 @@ include __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 </div>
 
-<?php if ($rapat['role'] !== 'Moderator'): ?>
+<?php if (!$isModerator): ?>
 <!-- Modal konfirmasi keluar rapat -->
 <div class="modal-overlay" id="modal-keluar-rapat">
     <div class="pm-card" role="dialog" aria-modal="true" aria-labelledby="keluar-rapat-title">

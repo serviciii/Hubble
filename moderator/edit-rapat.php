@@ -14,7 +14,8 @@ if (!$rapat) {
 }
 
 $errorMsg      = getFlash('error');
-$berulangAktif = (int) old('berulang', (string) $rapat['berulang']) === 1;
+$berulangDefault = !empty($rapat['pola_berulang']) ? '1' : '0';
+$berulangAktif   = old('berulang', $berulangDefault) === '1';
 $polaDipilih   = old('pola_berulang', $rapat['pola_berulang'] ?? '');
 
 $pageTitle  = 'Mengedit rapat - Hubble';
@@ -63,7 +64,7 @@ include __DIR__ . '/../includes/header.php';
       <div class="mf-row mf-field">
         <div>
           <label class="mf-label" for="tanggal">Tanggal</label>
-          <input class="mf-input" type="date" id="tanggal" name="tanggal" min="<?= date('Y-m-d') ?>"
+          <input class="mf-input" type="date" id="tanggal" name="tanggal" min="<?= e($rapat['tanggal'] < date('Y-m-d') ? $rapat['tanggal'] : date('Y-m-d')) ?>"
             value="<?= e(old('tanggal', $rapat['tanggal'])) ?>" required>
         </div>
         <div>
