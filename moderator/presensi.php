@@ -26,29 +26,28 @@ if ($rapat['kode_presensi'] === null || $rapat['kode_presensi'] === '') {
 }
 
 // Tentukan 4 fase waktu presensi otomatis
-$now              = time();
-$waktuMulaiTs     = strtotime($rapat['tanggal'] . ' ' . $rapat['waktu_mulai']);
-$waktuSelesaiTs   = strtotime($rapat['tanggal'] . ' ' . $rapat['waktu_selesai']);
-$batasOverwriteTs = $waktuSelesaiTs + 3600; // 1 jam setelah rapat selesai
+$now            = time();
+$waktuMulaiTs   = strtotime($rapat['tanggal'] . ' ' . $rapat['waktu_mulai']);
+$waktuSelesaiTs = strtotime($rapat['tanggal'] . ' ' . $rapat['waktu_selesai']);
+$batasKoreksiTs = $waktuSelesaiTs + 3600; // 1 jam setelah rapat selesai
 
 if ($now < $waktuMulaiTs) {
     $fase = 'belum';
 } elseif ($now <= $waktuSelesaiTs) {
     $fase = 'berlangsung';
-} elseif ($now <= $batasOverwriteTs) {
-    $fase = 'overwrite';
+} elseif ($now <= $batasKoreksiTs) {
+    $fase = 'koreksi';
 } else {
     $fase = 'terkunci';
 }
 
-// Overwrite aktif mulai jam rapat dimulai sampai 1 jam setelah rapat selesai
-// Di moderator/presensi.php
-$bisaOverwrite = ($now >= $waktuMulaiTs && $now <= $batasOverwriteTs);
+// Koreksi aktif mulai jam rapat dimulai sampai 1 jam setelah rapat selesai
+$bisaKoreksi = ($now >= $waktuMulaiTs && $now <= $batasKoreksiTs);
 
 // Ambil daftar peserta (Anggota & Notulis, kecuali moderator/pembuat rapat) + status presensi
 $stmtPeserta = $pdo->prepare("
     SELECT pr.id_peserta, pr.role, u.nama, u.email,
-           p.status AS status_presensi, p.alasan_izin, p.attended_at, p.overridden_at
+           p.status AS status_presensi, p.alasan_izin, p.attended_at, p.waktu_koreksi
     FROM peserta_rapat pr
     JOIN users u ON u.id_user = pr.id_user
     LEFT JOIN presensi p ON p.id_peserta = pr.id_peserta
@@ -102,7 +101,6 @@ include __DIR__ . '/../includes/header.php';
     <a href="<?= base_url('moderator/detail-rapat.php?id=' . $rapat['id_rapat']) ?>" class="tab">Info &amp; agenda</a>
     <a href="<?= base_url('moderator/presensi.php?id=' . $rapat['id_rapat']) ?>" class="tab active">Presensi</a>
     <a href="<?= base_url('moderator/notulensi.php?id=' . $rapat['id_rapat']) ?>" class="tab">Notulensi</a>
-    <!-- <a href="<?= base_url('moderator/rekap-kehadiran.php?id=' . $rapat['id_rapat']) ?>" class="tab">Rekap Kehadiran</a> -->
 </nav>
 
 <?php if ($suksesMsg): ?>
@@ -153,7 +151,7 @@ include __DIR__ . '/../includes/header.php';
                 <span>
                     Presensi Hadir sedang berlangsung hingga
                     <strong><?= substr($rapat['waktu_selesai'], 0, 5) ?></strong> (koreksi status aktif hingga
-                    <strong><?= date('H:i', $batasOverwriteTs) ?></strong>).
+                    <strong><?= date('H:i', $batasKoreksiTs) ?></strong>).
                 </span>
             </div>
         </div>
@@ -178,12 +176,12 @@ include __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
-        <?php elseif ($fase === 'overwrite'): ?>
+        <?php elseif ($fase === 'koreksi'): ?>
         <div class="presence-banner" style="background: #fffbeb; border-color: #f59e0b;">
             <div class="presence-banner-text" style="color: #92400e;">
                 <span>
-                    <strong>Masa Koreksi (Overwrite) Aktif.</strong> Kode presensi 4 digit sudah disembunyikan.
-                    Kamu memiliki waktu hingga pukul <strong><?= date('H:i', $batasOverwriteTs) ?></strong> (1 jam
+                    <strong>Masa Koreksi Aktif.</strong> Kode presensi 4 digit sudah disembunyikan.
+                    Kamu memiliki waktu hingga pukul <strong><?= date('H:i', $batasKoreksiTs) ?></strong> (1 jam
                     setelah rapat) untuk mengoreksi status peserta yang keliru.
                 </span>
             </div>
@@ -254,7 +252,7 @@ include __DIR__ . '/../includes/header.php';
                         </td>
                         <td class="col-center col-time"><?= $waktuTampil ?></td>
                         <td class="col-right">
-                            <?php if ($bisaOverwrite): ?>
+                            <?php if ($bisaKoreksi): ?>
                             <button type="button" class="btn-koreksi">Koreksi</button>
                             <?php elseif ($fase === 'terkunci'): ?>
                             <span style="color: #888; font-size: 11px;">Terkunci</span>
@@ -269,8 +267,8 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </section>
 
-    <!-- Modal koreksi / overwrite status presensi (aktif saat rapat + 1 jam setelahnya) -->
-    <?php if ($bisaOverwrite): ?>
+    <!-- Modal koreksi status presensi (aktif saat rapat + 1 jam setelahnya) -->
+    <?php if ($bisaKoreksi): ?>
     <div class="modal-overlay" id="modal-koreksi">
         <div class="pm-card" role="dialog" aria-modal="true" aria-labelledby="koreksi-title">
             <button type="button" class="pm-close" data-close aria-label="Tutup">
