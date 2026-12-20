@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $aksi    = $_POST['aksi'] ?? '';
 $idRapat = (int) ($_POST['id_rapat'] ?? 0);
 
-// A. MODERATOR MENGOREKSI / OVERWRITE PRESENSI PESERTA (MULAI JAM RAPAT S.D. 1 JAM SETELAH SELESAI)
+// A. MODERATOR MENGOREKSI PRESENSI PESERTA (MULAI JAM RAPAT S.D. 1 JAM SETELAH SELESAI)
 if ($aksi === 'koreksi') {
     $idPeserta  = (int) ($_POST['id_peserta'] ?? 0);
     $status     = $_POST['status'] ?? '';
@@ -25,17 +25,17 @@ if ($aksi === 'koreksi') {
         redirect('dashboard.php');
     }
 
-    $now              = time();
-    $waktuMulaiTs     = strtotime($rapat['tanggal'] . ' ' . $rapat['waktu_mulai']);
-    $waktuSelesaiTs   = strtotime($rapat['tanggal'] . ' ' . $rapat['waktu_selesai']);
-    $batasOverwriteTs = $waktuSelesaiTs + 3600; // 1 jam setelah rapat selesai
+    $now            = time();
+    $waktuMulaiTs   = strtotime($rapat['tanggal'] . ' ' . $rapat['waktu_mulai']);
+    $waktuSelesaiTs = strtotime($rapat['tanggal'] . ' ' . $rapat['waktu_selesai']);
+    $batasKoreksiTs = $waktuSelesaiTs + 3600; // 1 jam setelah rapat selesai
 
     if ($now < $waktuMulaiTs) {
-        setFlash('error', 'Koreksi (overwrite) baru dapat dilakukan saat rapat sudah dimulai.');
+        setFlash('error', 'Koreksi status presensi baru dapat dilakukan saat rapat sudah dimulai.');
         redirect('moderator/presensi.php?id=' . $idRapat);
     }
 
-    if ($now > $batasOverwriteTs) {
+    if ($now > $batasKoreksiTs) {
         setFlash('error', 'Waktu koreksi 1 jam setelah rapat telah berakhir. Data presensi sudah dikunci permanen.');
         redirect('moderator/presensi.php?id=' . $idRapat);
     }
@@ -50,22 +50,20 @@ if ($aksi === 'koreksi') {
         $sekarang = date('Y-m-d H:i:s');
 
         if ($status === 'hadir') {
-            $ketepatan = ($lama && !empty($lama['status_ketepatan'])) ? $lama['status_ketepatan'] : 'tepat_waktu';
-
             if ($lama) {
                 $stmtUpd = $pdo->prepare("
                     UPDATE presensi SET
                         status = 'hadir', alasan_izin = NULL, attended_at = ?,
-                        status_ketepatan = ?, overridden_at = ?, overridden_by_user_id = ?
+                        waktu_koreksi = ?, dikoreksi_oleh = ?
                     WHERE id_peserta = ?
                 ");
-                $stmtUpd->execute([$sekarang, $ketepatan, $sekarang, $userLogin['id_user'], $idPeserta]);
+                $stmtUpd->execute([$sekarang, $sekarang, $userLogin['id_user'], $idPeserta]);
             } else {
                 $stmtIns = $pdo->prepare("
-                    INSERT INTO presensi (id_peserta, status, alasan_izin, attended_at, status_ketepatan, overridden_at, overridden_by_user_id)
-                    VALUES (?, 'hadir', NULL, ?, ?, ?, ?)
+                    INSERT INTO presensi (id_peserta, status, alasan_izin, attended_at, waktu_koreksi, dikoreksi_oleh)
+                    VALUES (?, 'hadir', NULL, ?, ?, ?)
                 ");
-                $stmtIns->execute([$idPeserta, $sekarang, $ketepatan, $sekarang, $userLogin['id_user']]);
+                $stmtIns->execute([$idPeserta, $sekarang, $sekarang, $userLogin['id_user']]);
             }
         } else {
             // Status 'izin' atau 'sakit' — perbarui waktu presensi ke waktu koreksi saat ini
@@ -81,14 +79,14 @@ if ($aksi === 'koreksi') {
                 $stmtUpd = $pdo->prepare("
                     UPDATE presensi SET
                         status = ?, alasan_izin = ?, attended_at = ?,
-                        status_ketepatan = NULL, overridden_at = ?, overridden_by_user_id = ?
+                        waktu_koreksi = ?, dikoreksi_oleh = ?
                     WHERE id_peserta = ?
                 ");
                 $stmtUpd->execute([$status, $alasanFinal, $sekarang, $sekarang, $userLogin['id_user'], $idPeserta]);
             } else {
                 $stmtIns = $pdo->prepare("
-                    INSERT INTO presensi (id_peserta, status, alasan_izin, attended_at, status_ketepatan, overridden_at, overridden_by_user_id)
-                    VALUES (?, ?, ?, ?, NULL, ?, ?)
+                    INSERT INTO presensi (id_peserta, status, alasan_izin, attended_at, waktu_koreksi, dikoreksi_oleh)
+                    VALUES (?, ?, ?, ?, ?, ?)
                 ");
                 $stmtIns->execute([$idPeserta, $status, $alasanFinal, $sekarang, $sekarang, $userLogin['id_user']]);
             }
@@ -169,14 +167,11 @@ if ($aksi === 'simpan_peserta') {
             redirect('peserta/presensi.php?id=' . $idRapat);
         }
 
-        $batasTepatWaktu = $waktuMulaiTs + (15 * 60);
-        $ketepatan       = $now > $batasTepatWaktu ? 'terlambat' : 'tepat_waktu';
-
         $stmtIns = $pdo->prepare("
-            INSERT INTO presensi (id_peserta, status, alasan_izin, attended_at, status_ketepatan)
-            VALUES (?, 'hadir', NULL, ?, ?)
+            INSERT INTO presensi (id_peserta, status, alasan_izin, attended_at)
+            VALUES (?, 'hadir', NULL, ?)
         ");
-        $stmtIns->execute([$rapat['id_peserta'], $sekarang, $ketepatan]);
+        $stmtIns->execute([$rapat['id_peserta'], $sekarang]);
     } else {
         // Izin atau Sakit: hanya bisa diajukan sebelum rapat dimulai
         if ($now >= $waktuMulaiTs) {
@@ -194,8 +189,8 @@ if ($aksi === 'simpan_peserta') {
 
         // Simpan waktu pengajuan Izin / Sakit di attended_at
         $stmtIns = $pdo->prepare("
-            INSERT INTO presensi (id_peserta, status, alasan_izin, attended_at, status_ketepatan)
-            VALUES (?, ?, ?, ?, NULL)
+            INSERT INTO presensi (id_peserta, status, alasan_izin, attended_at)
+            VALUES (?, ?, ?, ?)
         ");
         $stmtIns->execute([$rapat['id_peserta'], $status, $alasanIzin, $sekarang]);
     }

@@ -67,7 +67,6 @@ include __DIR__ . '/../includes/header.php';
     <a href="<?= base_url('moderator/detail-rapat.php?id=' . $rapat['id_rapat']) ?>" class="tab active">Info &amp; agenda</a>
     <a href="<?= base_url('moderator/presensi.php?id=' . $rapat['id_rapat']) ?>" class="tab">Presensi</a>
     <a href="<?= base_url('moderator/notulensi.php?id=' . $rapat['id_rapat']) ?>" class="tab">Notulensi</a>
-    <!-- <a href="<?= base_url('moderator/rekap-kehadiran.php?id=' . $rapat['id_rapat']) ?>" class="tab">Rekap Kehadiran</a> -->
   </nav>
 
   <?php if ($suksesMsg): ?>
