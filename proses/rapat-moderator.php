@@ -17,7 +17,8 @@ if ($aksi === 'buat') {
     $lokasi       = trim($_POST['lokasi'] ?? '');
     $waktuMulai   = trim($_POST['waktu_mulai'] ?? '');
     $waktuSelesai = trim($_POST['waktu_selesai'] ?? '');
-    $linkMeeting  = trim($_POST['link_meeting'] ?? '');
+    $tanpaLink    = ($_POST['tanpa_link'] ?? '0') === '1';
+    $linkMeeting  = $tanpaLink ? '' : trim($_POST['link_meeting'] ?? '');
     $passcode     = trim($_POST['passcode'] ?? '');
     $agenda       = trim($_POST['agenda'] ?? '');
     $berulang     = ($_POST['berulang'] ?? '0') === '1' ? 1 : 0;
@@ -29,6 +30,7 @@ if ($aksi === 'buat') {
         'lokasi'        => $lokasi,
         'waktu_mulai'   => $waktuMulai,
         'waktu_selesai' => $waktuSelesai,
+        'tanpa_link'    => $tanpaLink ? '1' : '0',
         'link_meeting'  => $linkMeeting,
         'passcode'      => $passcode,
         'agenda'        => $agenda,
@@ -69,6 +71,12 @@ if ($aksi === 'buat') {
         redirect('moderator/buat-rapat.php');
     }
 
+    if (!$tanpaLink && !linkMeetingValid($linkMeeting)) {
+        setFlash('error', 'Link video conference harus berupa URL valid (diawali http:// atau https://), atau aktifkan toggle Tanpa link (Offline).');
+        setOld($oldInput);
+        redirect('moderator/buat-rapat.php');
+    }
+
     // Buat kode rapat unik (contoh: HBL9A4F1C)
     do {
         $kodeRapat = 'HBL' . strtoupper(bin2hex(random_bytes(3)));
@@ -97,7 +105,7 @@ if ($aksi === 'buat') {
             $waktuMulai,
             $waktuSelesai,
             $lokasi !== '' ? $lokasi : null,
-            $linkMeeting !== '' ? $linkMeeting : null,
+            $tanpaLink ? null : $linkMeeting,
             $passcodePlain,
             $agenda !== '' ? $agenda : null,
             $polaBerulang,
@@ -137,7 +145,8 @@ if ($aksi === 'edit') {
     $lokasi       = trim($_POST['lokasi'] ?? '');
     $waktuMulai   = trim($_POST['waktu_mulai'] ?? '');
     $waktuSelesai = trim($_POST['waktu_selesai'] ?? '');
-    $linkMeeting  = trim($_POST['link_meeting'] ?? '');
+    $tanpaLink    = ($_POST['tanpa_link'] ?? '0') === '1';
+    $linkMeeting  = $tanpaLink ? '' : trim($_POST['link_meeting'] ?? '');
     $passcode     = trim($_POST['passcode'] ?? '');
     $agenda       = trim($_POST['agenda'] ?? '');
     $berulang     = ($_POST['berulang'] ?? '0') === '1' ? 1 : 0;
@@ -149,6 +158,7 @@ if ($aksi === 'edit') {
         'lokasi'        => $lokasi,
         'waktu_mulai'   => $waktuMulai,
         'waktu_selesai' => $waktuSelesai,
+        'tanpa_link'    => $tanpaLink ? '1' : '0',
         'link_meeting'  => $linkMeeting,
         'agenda'        => $agenda,
         'berulang'      => (string) $berulang,
@@ -192,6 +202,12 @@ if ($aksi === 'edit') {
         redirect('moderator/edit-rapat.php?id=' . $idRapat);
     }
 
+    if (!$tanpaLink && !linkMeetingValid($linkMeeting)) {
+        setFlash('error', 'Link video conference harus berupa URL valid (diawali http:// atau https://), atau aktifkan toggle Tanpa link (Offline).');
+        setOld($oldInput);
+        redirect('moderator/edit-rapat.php?id=' . $idRapat);
+    }
+
     $passcodePlain = $passcode !== '' ? $passcode : ($rapat['passcode'] ?? null);
 
     $stmtUpd = $pdo->prepare("
@@ -207,7 +223,7 @@ if ($aksi === 'edit') {
         $waktuMulai,
         $waktuSelesai,
         $lokasi !== '' ? $lokasi : null,
-        $linkMeeting !== '' ? $linkMeeting : null,
+        $tanpaLink ? null : $linkMeeting,
         $passcodePlain,
         $agenda !== '' ? $agenda : null,
         $polaBerulang,

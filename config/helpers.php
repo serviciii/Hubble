@@ -177,3 +177,14 @@ function formatTanggalIndo(?string $tanggal, bool $denganHari = true, bool $deng
 
     return $hasil;
 }
+
+function linkMeetingValid(?string $link): bool
+{
+    $link = trim((string) $link);
+    if ($link === '' || $link === '-') {
+        return false;
+    }
+    $scheme = strtolower((string) parse_url($link, PHP_URL_SCHEME));
+    return filter_var($link, FILTER_VALIDATE_URL) !== false
+        && in_array($scheme, ['http', 'https'], true);
+}

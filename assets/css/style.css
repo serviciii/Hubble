@@ -3330,3 +3330,15 @@ button.btn-detail {
   color: #777;
   cursor: not-allowed;
 }
+
+.mf-input:disabled {
+  background-color: #f3f4f6;
+  color: #6b7280;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.btn-detail.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -75,9 +75,14 @@ include __DIR__ . '/../includes/header.php';
             <?= substr($rapat['waktu_mulai'], 0, 5) ?> - <?= substr($rapat['waktu_selesai'], 0, 5) ?>
         </p>
     </div>
-    <div class="detail-buttons">
-        <a href="<?= e($rapat['link_meeting'] ?: 'https://meet.google.com/') ?>" target="_blank" rel="noopener"
-            class="btn-detail">Buka link meeting</a>
+<div class="detail-buttons">
+        <?php if (linkMeetingValid($rapat['link_meeting'] ?? null)): ?>
+            <a href="<?= e(trim($rapat['link_meeting'])) ?>" target="_blank" rel="noopener noreferrer"
+                class="btn-detail">Buka link meeting</a>
+        <?php else: ?>
+            <a role="link" aria-disabled="true" tabindex="-1" class="btn-detail is-disabled"
+                title="Tidak ada link video conference (rapat offline)">Buka link meeting</a>
+        <?php endif; ?>
 
         <?php if (!$isModerator): ?>
         <button type="button" class="btn-detail btn-detail-danger" id="btn-buka-keluar-rapat">
