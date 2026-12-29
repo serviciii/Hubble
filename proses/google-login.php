@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/helpers.php';
-require_once __DIR__ . '/../config/google.php';
+require_once __DIR__ . '/../config/google_env.php';
 
 // Buat token acak (state) untuk mencegah serangan CSRF
 $state = bin2hex(random_bytes(16));
