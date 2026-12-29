@@ -1,6 +1,17 @@
 <?php
 date_default_timezone_set('Asia/Jakarta');
 if (session_status() === PHP_SESSION_NONE) {
+    if (getenv('DB_DRIVER') === 'pgsql') {
+        require_once __DIR__ . '/database.php';
+        require_once __DIR__ . '/session.php';
+        session_set_save_handler(new DbSessionHandler($pdo), true);
+        session_set_cookie_params([
+            'path'     => '/',
+            'secure'   => (bool) getenv('VERCEL'),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
     session_start();
 }
 
@@ -20,7 +31,7 @@ function base_url(string $path = ''): string
         $appRoot  = str_replace('\\', '/', dirname(__DIR__));
 
         $basePath = '';
-        if ($docRoot !== '' && strpos($appRoot, $docRoot) === 0) {
+        if (!getenv('VERCEL') && $docRoot !== '' && strpos($appRoot, $docRoot) === 0) {
             $basePath = substr($appRoot, strlen($docRoot));
         }
 

@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/helpers.php';
-require_once __DIR__ . '/../config/google.php';
+require_once __DIR__ . '/../config/google_env.php';
 
 // 1. Validasi state & kode dari Google
 if (empty($_GET['code']) || empty($_GET['state']) || $_GET['state'] !== ($_SESSION['oauth_state'] ?? '')) {
